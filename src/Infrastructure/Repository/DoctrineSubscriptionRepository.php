@@ -1,0 +1,50 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Infrastructure\Repository;
+
+use App\Domain\Subscription\Entity\Email;
+use App\Domain\Subscription\Entity\Id;
+use App\Domain\Subscription\Entity\Repository;
+use App\Domain\Subscription\Entity\Subscription;
+use App\Domain\Subscription\Entity\SubscriptionRepository;
+use Doctrine\ORM\EntityManager;
+
+class DoctrineSubscriptionRepository implements SubscriptionRepository
+{
+    public function __construct(
+        private EntityManager $entityManager
+    ) {
+    }
+
+    public function save(Subscription $subscription): void
+    {
+        $this->entityManager->persist($subscription);
+        $this->entityManager->flush();
+    }
+
+    public function findById(Id $id): ?Subscription
+    {
+        return $this->entityManager->find(Subscription::class, $id);
+    }
+
+    public function findByEmail(Email $email): array
+    {
+        return $this->entityManager->getRepository(Subscription::class)
+            ->findBy(['email' => $email]);
+    }
+
+    public function findByRepo(Repository $repo): array
+    {
+        return $this->entityManager->getRepository(Subscription::class)
+            ->findBy(['repo' => $repo, 'confirmed' => true]);
+    }
+
+
+    public function delete(Subscription $subscription): void
+    {
+        $this->entityManager->remove($subscription);
+        $this->entityManager->flush();
+    }
+}
