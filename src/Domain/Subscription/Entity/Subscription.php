@@ -11,6 +11,10 @@ use InvalidArgumentException;
 #[ORM\Table(name: 'subscriptions')]
 class Subscription
 {
+    public const STATUS_PENDING = 'pending';
+    public const STATUS_ACTIVE = 'active';
+    public const STATUS_DISABLED = 'disabled';
+
     #[ORM\Id]
     #[ORM\Column(type: 'subscription_id', length: 36)]
     private Id $id;
@@ -24,6 +28,12 @@ class Subscription
     #[ORM\Column(type: 'boolean')]
     private bool $confirmed;
 
+    #[ORM\Column(type: 'string', length: 255, nullable: true)]
+    private ?string $confirmToken = null;
+
+    #[ORM\Column(type: 'string', length: 16)]
+    private $status;
+
     #[ORM\Column(type: 'string', length: 100, nullable: true)]
     private ?string $lastSeenTag;
 
@@ -36,11 +46,14 @@ class Subscription
     private function __construct(
         Id $id,
         Email $email,
-        Repository $repo
+        Repository $repo,
+        string $confirmToken
     ) {
         $this->id = $id;
         $this->email = $email;
         $this->repo = $repo;
+        $this->confirmToken = $confirmToken;
+        $this->status = self::STATUS_PENDING;
         $this->confirmed = false;
         $this->lastSeenTag = null;
         $this->createdAt = new \DateTimeImmutable();
@@ -50,9 +63,11 @@ class Subscription
     public static function create(
         Id $id,
         Email $email,
-        Repository $repo
+        Repository $repo,
+        ?string $confirmToken = null
+
     ): self {
-        return new self($id, $email, $repo);
+        return new self($id, $email, $repo, $confirmToken);
     }
 
     public function confirm(): void
@@ -108,5 +123,20 @@ class Subscription
     public function getUpdatedAt(): \DateTimeImmutable
     {
         return $this->updatedAt;
+    }
+
+    public function getConfirmToken(): ?string
+    {
+        return $this->confirmToken;
+    }
+
+    public function isPending(): bool
+    {
+        return $this->status === self::STATUS_PENDING;
+    }
+
+    public function isActive(): bool
+    {
+        return $this->status === self::STATUS_ACTIVE;
     }
 }

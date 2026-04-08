@@ -10,6 +10,8 @@ use App\Domain\Subscription\Entity\Repository;
 use App\Domain\Subscription\Entity\Subscription;
 use App\Domain\Subscription\Entity\SubscriptionRepository;
 use Doctrine\ORM\EntityManager;
+use Doctrine\ORM\Exception\ORMException;
+use Doctrine\ORM\OptimisticLockException;
 
 class DoctrineSubscriptionRepository implements SubscriptionRepository
 {
@@ -18,6 +20,10 @@ class DoctrineSubscriptionRepository implements SubscriptionRepository
     ) {
     }
 
+    /**
+     * @throws OptimisticLockException
+     * @throws ORMException
+     */
     public function save(Subscription $subscription): void
     {
         $this->entityManager->persist($subscription);
@@ -46,5 +52,14 @@ class DoctrineSubscriptionRepository implements SubscriptionRepository
     {
         $this->entityManager->remove($subscription);
         $this->entityManager->flush();
+    }
+
+    public function hasByEmailAndRepo(Email $email, Repository $repo): bool
+    {
+        return $this->entityManager->getRepository(Subscription::class)
+            ->findBy([
+                'email' => $email,
+                'repo' => $repo->toString()
+            ]) > 0;
     }
 }

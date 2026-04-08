@@ -16,4 +16,6 @@ interface SubscriptionRepository
 
 
     public function delete(Subscription $subscription): void;
+
+    public function hasByEmailAndRepo(Email $email, Repository $repo);
 }

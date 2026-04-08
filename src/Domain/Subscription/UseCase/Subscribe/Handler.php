@@ -4,53 +4,46 @@ declare(strict_types=1);
 
 namespace App\Model\User\UseCase\Create;
 
-use App\Model\Flusher;
-use App\Model\User\Entity\User\Email;
-use App\Model\User\Entity\User\Name;
-use App\Model\User\Entity\User\User;
-use App\Model\User\Entity\User\Id;
-use App\Model\User\Entity\User\UserRepository;
-use App\Model\User\Service\PasswordGenerator;
-use App\Model\User\Service\PasswordHasher;
+use App\Domain\Subscription\Entity\Email;
+use App\Domain\Subscription\Entity\Id;
+use App\Domain\Subscription\Entity\Repository;
+use App\Domain\Subscription\Entity\Subscription;
+use App\Domain\Subscription\Entity\SubscriptionRepository;
+use App\Domain\Subscription\UseCase\Subscribe\Command;
+use App\Domain\User\Service\ConfirmTokenGenerator;
+use App\Model\User\Service\ConfirmTokenSender;
 
 class Handler
 {
-    private $users;
-    private $hasher;
-    private $generator;
-    private $flusher;
 
     public function __construct(
-        UserRepository $users,
-        PasswordHasher $hasher,
-        Flusher $flusher
-    )
-    {
-        $this->users = $users;
-        $this->hasher = $hasher;
-        $this->flusher = $flusher;
+        protected SubscriptionRepository $subscriptions,
+        protected ConfirmTokenGenerator $generator,
+        protected ConfirmTokenSender $sender,
+    ) {
     }
 
     public function handle(Command $command): void
     {
         $email = new Email($command->email);
 
-        if ($this->users->hasByEmail($email)) {
-            throw new \DomainException('User with this email already exists.');
+        $repo = Repository::fromString($command->repo);
+
+        $confirmToken = $this->generator->generate();
+
+        if ($this->subscriptions->hasByEmailAndRepo($email, $repo)) {
+            throw new \DomainException('Subscription with this email and repository already exists.');
         }
 
-        $user = User::create(
+        $subscription = Subscription::create(
             Id::next(),
-            new \DateTimeImmutable(),
-            new Name(
-                $command->firstName,
-                $command->lastName
-            ),
-            $email
+            $email,
+            $repo,
+            $confirmToken,
         );
 
-        $this->users->add($user);
+        $this->subscriptions->save($subscription);
 
-        $this->flusher->flush();
+        $this->sender->send($email, $confirmToken);
     }
 }
