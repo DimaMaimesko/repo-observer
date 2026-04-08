@@ -3,16 +3,38 @@ version: '3.7'
 volumes:
     logs:
         driver: local
+    postgres_data:
+        driver: local
 
 services:
     slim:
-        image: php:8-alpine
+        build:
+            context: .
+            dockerfile: Dockerfile
         working_dir: /var/www
         command: php -S 0.0.0.0:8080 -t public
         environment:
             docker: "true"
+            DB_HOST: postgres
+            DB_PORT: 5432
+            DB_NAME: repo_observer
+            DB_USER: app
+            DB_PASSWORD: secret
         ports:
             - "8081:8080"
         volumes:
             - .:/var/www
             - logs:/var/www/logs
+        depends_on:
+            - postgres
+
+    postgres:
+        image: postgres:16-alpine
+        environment:
+            POSTGRES_DB: repo_observer
+            POSTGRES_USER: app
+            POSTGRES_PASSWORD: secret
+        ports:
+            - "5432:5432"
+        volumes:
+            - postgres_data:/var/lib/postgresql/data

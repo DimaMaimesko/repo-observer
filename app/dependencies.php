@@ -2,8 +2,12 @@
 
 declare(strict_types=1);
 
+use App\Application\Settings\Settings;
 use App\Application\Settings\SettingsInterface;
 use DI\ContainerBuilder;
+use Doctrine\DBAL\DriverManager;
+use Doctrine\ORM\EntityManager;
+use Doctrine\ORM\ORMSetup;
 use Monolog\Handler\StreamHandler;
 use Monolog\Logger;
 use Monolog\Processor\UidProcessor;
@@ -25,6 +29,21 @@ return function (ContainerBuilder $containerBuilder) {
             $logger->pushHandler($handler);
 
             return $logger;
+        },
+        EntityManager::class => function (ContainerInterface $c): EntityManager {
+            $settings = $c->get(SettingsInterface::class);
+            $dbSettings = $settings->get('db');
+
+            $config = ORMSetup::createAttributeMetadataConfiguration(
+                paths: [__DIR__ . '/../src/Domain'],
+                isDevMode: true,
+            );
+
+            $config->setLazyGhostObjectEnabled(true);
+
+            $connection = DriverManager::getConnection($dbSettings, $config);
+
+            return new EntityManager($connection, $config);
         },
     ]);
 };

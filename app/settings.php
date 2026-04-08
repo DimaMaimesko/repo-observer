@@ -8,8 +8,6 @@ use DI\ContainerBuilder;
 use Monolog\Logger;
 
 return function (ContainerBuilder $containerBuilder) {
-
-    // Global Settings Object
     $containerBuilder->addDefinitions([
         SettingsInterface::class => function () {
             return new Settings([
@@ -20,6 +18,15 @@ return function (ContainerBuilder $containerBuilder) {
                     'name' => 'slim-app',
                     'path' => isset($_ENV['docker']) ? 'php://stdout' : __DIR__ . '/../logs/app.log',
                     'level' => Logger::DEBUG,
+                ],
+                'db' => [
+                    'driver'   => 'pdo_pgsql',
+                    'host'     => $_ENV['DB_HOST']     ?? 'localhost',
+                    'port'     => $_ENV['DB_PORT']     ?? '5432',
+                    'dbname'   => $_ENV['DB_NAME']     ?? 'repo_observer',
+                    'user'     => $_ENV['DB_USER']     ?? 'app',
+                    'password' => $_ENV['DB_PASSWORD'] ?? 'secret',
+                    'charset'  => 'utf8',
                 ],
             ]);
         }
