@@ -20,10 +20,6 @@ class Email
             throw new InvalidArgumentException('Incorrect email.');
         }
 
-        if (strlen($value) > 255) {
-            throw new InvalidArgumentException('Email address is too long');
-        }
-
         $this->value = mb_strtolower($value);
     }
 

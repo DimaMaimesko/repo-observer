@@ -6,7 +6,7 @@ namespace App\Infrastructure\Repository;
 
 use App\Domain\Subscription\Entity\Email;
 use App\Domain\Subscription\Entity\Id;
-use App\Domain\Subscription\Entity\Repository;
+use App\Domain\Subscription\Entity\Repo;
 use App\Domain\Subscription\Entity\Subscription;
 use App\Domain\Subscription\Entity\SubscriptionRepository;
 use Doctrine\ORM\EntityManager;
@@ -41,7 +41,7 @@ class DoctrineSubscriptionRepository implements SubscriptionRepository
             ->findBy(['email' => $email]);
     }
 
-    public function findByRepo(Repository $repo): array
+    public function findByRepo(Repo $repo): array
     {
         return $this->entityManager->getRepository(Subscription::class)
             ->findBy(['repo' => $repo, 'confirmed' => true]);
@@ -54,12 +54,14 @@ class DoctrineSubscriptionRepository implements SubscriptionRepository
         $this->entityManager->flush();
     }
 
-    public function hasByEmailAndRepo(Email $email, Repository $repo): bool
+    public function hasByEmailAndRepo(Email $email, Repo $repo): bool
     {
-        return $this->entityManager->getRepository(Subscription::class)
+        $result = $this->entityManager->getRepository(Subscription::class)
             ->findBy([
                 'email' => $email,
-                'repo' => $repo->toString()
-            ]) > 0;
+                'repo' => $repo
+            ]);
+
+        return count($result) > 0;
     }
 }

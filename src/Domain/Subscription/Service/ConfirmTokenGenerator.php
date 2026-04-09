@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Domain\User\Service;
+namespace App\Domain\Subscription\Service;
 
 
 use Ramsey\Uuid\Uuid;

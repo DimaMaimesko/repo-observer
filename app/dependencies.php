@@ -6,7 +6,7 @@ use App\Application\Settings\Settings;
 use App\Application\Settings\SettingsInterface;
 use App\Domain\Subscription\Entity\EmailType;
 use App\Domain\Subscription\Entity\IdType;
-use App\Domain\Subscription\Entity\RepositoryType;
+use App\Domain\Subscription\Entity\RepoType;
 use App\Domain\Subscription\Service\ConfirmTokenSender;
 use DI\ContainerBuilder;
 use Doctrine\DBAL\DriverManager;
@@ -58,8 +58,8 @@ return function (ContainerBuilder $containerBuilder) {
             if (!Type::hasType(IdType::NAME)) {
                 Type::addType(IdType::NAME, IdType::class);
             }
-            if (!Type::hasType(RepositoryType::NAME)) {
-                Type::addType(RepositoryType::NAME, RepositoryType::class);
+            if (!Type::hasType(RepoType::NAME)) {
+                Type::addType(RepoType::NAME, RepoType::class);
             }
 
             $connection = DriverManager::getConnection($dbSettings, $config);

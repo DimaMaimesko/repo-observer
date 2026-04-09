@@ -10,7 +10,7 @@ use Doctrine\Migrations\AbstractMigration;
 /**
  * Auto-generated Migration: Please modify to your needs!
  */
-final class Version20260408200834 extends AbstractMigration
+final class Version20260409202115 extends AbstractMigration
 {
     public function getDescription(): string
     {
@@ -20,7 +20,7 @@ final class Version20260408200834 extends AbstractMigration
     public function up(Schema $schema): void
     {
         // this up() migration is auto-generated, please modify it to your needs
-        $this->addSql('CREATE TABLE subscriptions (id UUID NOT NULL, email VARCHAR(255) NOT NULL, repo VARCHAR(255) NOT NULL, confirmed BOOLEAN NOT NULL, lastSeenTag VARCHAR(100) DEFAULT NULL, createdAt TIMESTAMP(0) WITHOUT TIME ZONE NOT NULL, updatedAt TIMESTAMP(0) WITHOUT TIME ZONE NOT NULL, PRIMARY KEY (id))');
+        $this->addSql('CREATE TABLE subscriptions (id UUID NOT NULL, email VARCHAR(255) NOT NULL, repo VARCHAR(255) NOT NULL, confirmed BOOLEAN NOT NULL, confirm_token VARCHAR(255) DEFAULT NULL, status VARCHAR(16) NOT NULL, last_seen_tag VARCHAR(100) DEFAULT NULL, created_at TIMESTAMP(0) WITHOUT TIME ZONE NOT NULL, updated_at TIMESTAMP(0) WITHOUT TIME ZONE NOT NULL, PRIMARY KEY (id))');
     }
 
     public function down(Schema $schema): void

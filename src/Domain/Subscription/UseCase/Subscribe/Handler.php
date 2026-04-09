@@ -2,16 +2,15 @@
 
 declare(strict_types=1);
 
-namespace App\Model\User\UseCase\Create;
+namespace App\Domain\Subscription\UseCase\Subscribe;
 
 use App\Domain\Subscription\Entity\Email;
 use App\Domain\Subscription\Entity\Id;
-use App\Domain\Subscription\Entity\Repository;
+use App\Domain\Subscription\Entity\Repo;
 use App\Domain\Subscription\Entity\Subscription;
 use App\Domain\Subscription\Entity\SubscriptionRepository;
-use App\Domain\Subscription\UseCase\Subscribe\Command;
-use App\Domain\User\Service\ConfirmTokenGenerator;
-use App\Model\User\Service\ConfirmTokenSender;
+use App\Domain\Subscription\Service\ConfirmTokenGenerator;
+use App\Domain\Subscription\Service\ConfirmTokenSender;
 
 class Handler
 {
@@ -27,7 +26,7 @@ class Handler
     {
         $email = new Email($command->email);
 
-        $repo = Repository::fromString($command->repo);
+        $repo = Repo::fromString($command->repo);
 
         $confirmToken = $this->generator->generate();
 

@@ -36,7 +36,7 @@ paths:
         "400":
           description: "Invalid input (e.g., invalid repo format)"
         "404":
-          description: "Repository not found on GitHub"
+          description: "Repo not found on GitHub"
         "409":
           description: "Email already subscribed to this repository"
   /confirm/{token}:

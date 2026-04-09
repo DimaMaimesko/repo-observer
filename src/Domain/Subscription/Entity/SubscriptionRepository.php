@@ -12,10 +12,10 @@ interface SubscriptionRepository
 
     public function findByEmail(Email $email): array;
 
-    public function findByRepo(Repository $repo): array;
+    public function findByRepo(Repo $repo): array;
 
 
     public function delete(Subscription $subscription): void;
 
-    public function hasByEmailAndRepo(Email $email, Repository $repo);
+    public function hasByEmailAndRepo(Email $email, Repo $repo);
 }

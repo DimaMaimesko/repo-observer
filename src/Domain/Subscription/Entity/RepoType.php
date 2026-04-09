@@ -7,7 +7,7 @@ namespace App\Domain\Subscription\Entity;
 use Doctrine\DBAL\Platforms\AbstractPlatform;
 use Doctrine\DBAL\Types\StringType;
 
-class RepositoryType extends StringType
+class RepoType extends StringType
 {
     public const NAME = 'subscription_repository';
 
@@ -17,20 +17,20 @@ class RepositoryType extends StringType
             return null;
         }
 
-        if ($value instanceof Repository) {
-            return $value->getValue();
+        if ($value instanceof Repo) {
+            return $value->toString();
         }
 
         return $value;
     }
 
-    public function convertToPHPValue($value, AbstractPlatform $platform): ?Repository
+    public function convertToPHPValue($value, AbstractPlatform $platform): ?Repo
     {
-        if ($value === null || $value instanceof Repository) {
+        if ($value === null || $value instanceof Repo) {
             return $value;
         }
 
-        return Repository::fromString($value);
+        return Repo::fromString($value);
     }
 
     public function getName(): string

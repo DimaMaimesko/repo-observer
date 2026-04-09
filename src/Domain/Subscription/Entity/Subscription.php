@@ -23,30 +23,30 @@ class Subscription
     private Email $email;
 
     #[ORM\Column(type: 'subscription_repository', length: 255)]
-    private Repository $repo;
+    private Repo $repo;
 
     #[ORM\Column(type: 'boolean')]
     private bool $confirmed;
 
-    #[ORM\Column(type: 'string', length: 255, nullable: true)]
+    #[ORM\Column(name: 'confirm_token', type: 'string', length: 255, nullable: true)]
     private ?string $confirmToken = null;
 
     #[ORM\Column(type: 'string', length: 16)]
-    private $status;
+    private string $status;
 
-    #[ORM\Column(type: 'string', length: 100, nullable: true)]
+    #[ORM\Column(name: 'last_seen_tag', type: 'string', length: 100, nullable: true)]
     private ?string $lastSeenTag;
 
-    #[ORM\Column(type: 'datetime_immutable')]
+    #[ORM\Column(name: 'created_at', type: 'datetime_immutable')]
     private \DateTimeImmutable $createdAt;
 
-    #[ORM\Column(type: 'datetime_immutable')]
+    #[ORM\Column(name: 'updated_at', type: 'datetime_immutable')]
     private \DateTimeImmutable $updatedAt;
 
     private function __construct(
         Id $id,
         Email $email,
-        Repository $repo,
+        Repo $repo,
         string $confirmToken
     ) {
         $this->id = $id;
@@ -63,7 +63,7 @@ class Subscription
     public static function create(
         Id $id,
         Email $email,
-        Repository $repo,
+        Repo $repo,
         ?string $confirmToken = null
 
     ): self {
@@ -100,7 +100,7 @@ class Subscription
         return $this->email;
     }
 
-    public function getRepo(): Repository
+    public function getRepo(): Repo
     {
         return $this->repo;
     }

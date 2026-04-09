@@ -4,7 +4,7 @@ namespace App\Domain\Subscription\Entity;
 
 use InvalidArgumentException;
 
-class Repository
+class Repo
 {
     private string $owner;
     private string $name;
@@ -12,7 +12,7 @@ class Repository
     private function __construct(string $value)
     {
         if (empty($value)) {
-            throw new InvalidArgumentException('Repository cannot be empty');
+            throw new InvalidArgumentException('Repo cannot be empty');
         }
 
         if (!preg_match('/^[a-zA-Z0-9_-]+\/[a-zA-Z0-9_.-]+$/', $value)) {
@@ -22,7 +22,7 @@ class Repository
         }
 
         if (strlen($value) > 255) {
-            throw new InvalidArgumentException('Repository name is too long');
+            throw new InvalidArgumentException('Repo name is too long');
         }
         [$this->owner, $this->name] = explode('/', $value, 2);
     }
@@ -47,7 +47,7 @@ class Repository
         return $this->name;
     }
 
-    public function equals(Repository $other): bool
+    public function equals(Repo $other): bool
     {
         return $this->toString() === $other->toString();
     }
