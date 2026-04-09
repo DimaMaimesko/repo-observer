@@ -18,4 +18,6 @@ interface SubscriptionRepository
     public function delete(Subscription $subscription): void;
 
     public function hasByEmailAndRepo(Email $email, Repo $repo);
+
+    public function findByConfirmToken(string $confirmToken): ?Subscription;
 }

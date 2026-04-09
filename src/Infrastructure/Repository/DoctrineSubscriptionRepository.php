@@ -64,4 +64,10 @@ class DoctrineSubscriptionRepository implements SubscriptionRepository
 
         return count($result) > 0;
     }
+
+    public function findByConfirmToken(string $confirmToken): ?Subscription
+    {
+        return $this->entityManager->getRepository(Subscription::class)
+            ->findOneBy(['confirmToken' => $confirmToken]);
+    }
 }
