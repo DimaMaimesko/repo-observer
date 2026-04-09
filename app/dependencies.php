@@ -7,6 +7,7 @@ use App\Application\Settings\SettingsInterface;
 use App\Domain\Subscription\Entity\EmailType;
 use App\Domain\Subscription\Entity\IdType;
 use App\Domain\Subscription\Entity\RepositoryType;
+use App\Domain\Subscription\Service\ConfirmTokenSender;
 use DI\ContainerBuilder;
 use Doctrine\DBAL\DriverManager;
 use Doctrine\DBAL\Types\Type;
@@ -17,6 +18,9 @@ use Monolog\Logger;
 use Monolog\Processor\UidProcessor;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
+use Symfony\Component\Mailer\Mailer;
+use Symfony\Component\Mailer\MailerInterface;
+use Symfony\Component\Mailer\Transport;
 use Symfony\Component\Validator\Validation;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
 
@@ -66,6 +70,23 @@ return function (ContainerBuilder $containerBuilder) {
             return Validation::createValidatorBuilder()
                 ->enableAnnotationMapping()
                 ->getValidator();
+        },
+        MailerInterface::class => function (ContainerInterface $container) {
+            $config = require __DIR__ . '/../config/mailer.php';
+            $transport = Transport::fromDsn($config['dsn']);
+            return new Mailer($transport);
+        },
+
+        'mailer.from' => function () {
+            $config = require __DIR__ . '/../config/mailer.php';
+            return $config['from'];
+        },
+
+        ConfirmTokenSender::class => function (ContainerInterface $container) {
+            return new ConfirmTokenSender(
+                $container->get(MailerInterface::class),
+                $container->get('mailer.from')
+            );
         },
     ]);
 };

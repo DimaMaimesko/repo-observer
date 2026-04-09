@@ -34,6 +34,7 @@
         "slim/psr7": "^1.5",
         "slim/slim": "^4.10",
         "symfony/cache": "^8.0",
+        "symfony/mailer": "^8.0",
         "symfony/validator": "^8.0",
         "symfony/var-exporter": "^7.0"
     },
