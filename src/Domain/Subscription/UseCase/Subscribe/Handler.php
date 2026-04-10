@@ -11,6 +11,7 @@ use App\Domain\Subscription\Entity\Subscription;
 use App\Domain\Subscription\Entity\SubscriptionRepository;
 use App\Domain\Subscription\Service\ConfirmTokenGenerator;
 use App\Domain\Subscription\Service\ConfirmTokenSender;
+use App\Domain\Subscription\Service\GitHubRepositoryChecker;
 
 class Handler
 {
@@ -19,6 +20,7 @@ class Handler
         protected SubscriptionRepository $subscriptions,
         protected ConfirmTokenGenerator $generator,
         protected ConfirmTokenSender $sender,
+        protected GitHubRepositoryChecker $gitHubChecker,
     ) {
     }
 
@@ -31,6 +33,8 @@ class Handler
         if ($this->subscriptions->hasByEmailAndRepo($email, $repo)) {
             throw new \DomainException('Subscription with this email and repository already exists.');
         }
+
+        $this->gitHubChecker->ensureExists($repo);
 
         $confirmToken = $this->generator->generate();
         $unsubscribeToken = $this->generator->generate();

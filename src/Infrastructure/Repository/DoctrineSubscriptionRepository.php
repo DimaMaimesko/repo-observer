@@ -41,12 +41,6 @@ class DoctrineSubscriptionRepository implements SubscriptionRepository
             ->findBy(['email' => $email]);
     }
 
-    public function findByRepo(Repo $repo): array
-    {
-        return $this->entityManager->getRepository(Subscription::class)
-            ->findBy(['repo' => $repo, 'confirmed' => true]);
-    }
-
 
     public function delete(Subscription $subscription): void
     {
@@ -75,5 +69,36 @@ class DoctrineSubscriptionRepository implements SubscriptionRepository
     {
         return $this->entityManager->getRepository(Subscription::class)
             ->findOneBy(['unsubscribeToken' => $unsubscribeToken]);
+    }
+
+    public function findAllActive(): array
+    {
+        return $this->entityManager->getRepository(Subscription::class)
+            ->findBy(['status' => Subscription::STATUS_ACTIVE]);
+    }
+
+    public function findDistinctActiveRepos(): array
+    {
+        $qb = $this->entityManager->createQueryBuilder();
+        $qb->select('DISTINCT s.repo')
+            ->from(Subscription::class, 's')
+            ->where('s.status = :status')
+            ->setParameter('status', Subscription::STATUS_ACTIVE);
+
+        $results = $qb->getQuery()->getResult();
+
+        return array_map(
+            fn(array $row) => $row['repo'],
+            $results
+        );
+    }
+
+    public function findActiveByRepo(Repo $repo): array
+    {
+        return $this->entityManager->getRepository(Subscription::class)
+            ->findBy([
+                'repo' => $repo,
+                'status' => Subscription::STATUS_ACTIVE,
+            ]);
     }
 }

@@ -49,3 +49,32 @@ services:
         environment:
             MP_SMTP_AUTH_ACCEPT_ANY: 1
             MP_SMTP_AUTH_ALLOW_INSECURE: 1
+
+    cron:
+        build:
+            context: .
+            dockerfile: Dockerfile
+        working_dir: /var/www
+        command: >
+            sh -c "while true; do
+              echo '[cron] Checking releases...';
+              php bin/console.php app:check-releases;
+              echo '[cron] Sleeping 5 minutes...';
+              sleep 300;
+            done"
+        environment:
+            docker: "${DOCKER}"
+            DB_HOST: "${DB_HOST}"
+            DB_PORT: "${DB_PORT}"
+            DB_NAME: "${DB_NAME}"
+            DB_USER: "${DB_USER}"
+            DB_PASSWORD: "${DB_PASSWORD}"
+            MAILER_DSN: "${MAILER_DSN}"
+            MAILER_FROM: "${MAILER_FROM}"
+            GITHUB_TOKEN: "${GITHUB_TOKEN:-}"
+        volumes:
+            - .:/var/www
+            - logs:/var/www/logs
+        depends_on:
+            - postgres
+            - mailer

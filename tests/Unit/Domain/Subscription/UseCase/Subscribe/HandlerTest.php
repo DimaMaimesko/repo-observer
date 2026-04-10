@@ -2,12 +2,13 @@
 
 namespace Tests\Unit\Domain\Subscription\UseCase\Subscribe;
 
-use App\Domain\Subscription\Entity\Email;
-use App\Domain\Subscription\Entity\Repo;
 use App\Domain\Subscription\Entity\Subscription;
 use App\Domain\Subscription\Entity\SubscriptionRepository;
 use App\Domain\Subscription\Service\ConfirmTokenGenerator;
 use App\Domain\Subscription\Service\ConfirmTokenSender;
+use App\Domain\Subscription\Service\GitHubApiException;
+use App\Domain\Subscription\Service\GitHubRepositoryChecker;
+use App\Domain\Subscription\Service\RepositoryNotFoundException;
 use App\Domain\Subscription\UseCase\Subscribe\Command;
 use DomainException;
 use PHPUnit\Framework\MockObject\MockObject;
@@ -19,6 +20,7 @@ class HandlerTest extends TestCase
     private SubscriptionRepository|MockObject $subscriptionRepository;
     private ConfirmTokenGenerator|MockObject $tokenGenerator;
     private ConfirmTokenSender|MockObject $tokenSender;
+    private GitHubRepositoryChecker|MockObject $gitHubChecker;
     private Handler $handler;
 
     protected function setUp(): void
@@ -28,19 +30,25 @@ class HandlerTest extends TestCase
         $this->subscriptionRepository = $this->createMock(SubscriptionRepository::class);
         $this->tokenGenerator = $this->createMock(ConfirmTokenGenerator::class);
         $this->tokenSender = $this->createMock(ConfirmTokenSender::class);
+        $this->gitHubChecker = $this->createMock(GitHubRepositoryChecker::class);
 
         $this->handler = new Handler(
             $this->subscriptionRepository,
             $this->tokenGenerator,
-            $this->tokenSender
+            $this->tokenSender,
+            $this->gitHubChecker,
         );
     }
 
     public function testSuccessfulSubscription(): void
     {
-        $command = new Command('test@example.com','owner/repo');
+        $command = new Command('test@example.com', 'owner/repo');
 
         $expectedToken = 'unique-generated-token';
+
+        $this->gitHubChecker
+            ->expects($this->once())
+            ->method('ensureExists');
 
         $this->tokenGenerator
             ->expects($this->exactly(2))
@@ -78,6 +86,10 @@ class HandlerTest extends TestCase
             ->method('hasByEmailAndRepo')
             ->willReturn(true);
 
+        $this->gitHubChecker
+            ->expects($this->never())
+            ->method('ensureExists');
+
         $this->tokenGenerator
             ->expects($this->never())
             ->method('generate');
@@ -96,6 +108,80 @@ class HandlerTest extends TestCase
         $this->handler->handle($command);
     }
 
+    public function testRepositoryNotFoundOnGitHub(): void
+    {
+        $command = new Command('test@example.com', 'owner/nonexistent');
+
+        $this->subscriptionRepository
+            ->method('hasByEmailAndRepo')
+            ->willReturn(false);
+
+        $this->gitHubChecker
+            ->expects($this->once())
+            ->method('ensureExists')
+            ->willThrowException(new RepositoryNotFoundException('owner/nonexistent'));
+
+        $this->subscriptionRepository
+            ->expects($this->never())
+            ->method('save');
+
+        $this->tokenSender
+            ->expects($this->never())
+            ->method('send');
+
+        $this->expectException(RepositoryNotFoundException::class);
+        $this->expectExceptionMessage('Repository "owner/nonexistent" not found on GitHub.');
+
+        $this->handler->handle($command);
+    }
+
+    public function testGitHubApiRateLimitStopsSubscription(): void
+    {
+        $command = new Command('test@example.com', 'owner/repo');
+
+        $this->subscriptionRepository
+            ->method('hasByEmailAndRepo')
+            ->willReturn(false);
+
+        $this->gitHubChecker
+            ->expects($this->once())
+            ->method('ensureExists')
+            ->willThrowException(GitHubApiException::rateLimited(3600));
+
+        $this->subscriptionRepository
+            ->expects($this->never())
+            ->method('save');
+
+        $this->tokenSender
+            ->expects($this->never())
+            ->method('send');
+
+        $this->expectException(GitHubApiException::class);
+
+        $this->handler->handle($command);
+    }
+
+    public function testGitHubApiGenericErrorStopsSubscription(): void
+    {
+        $command = new Command('test@example.com', 'owner/repo');
+
+        $this->subscriptionRepository
+            ->method('hasByEmailAndRepo')
+            ->willReturn(false);
+
+        $this->gitHubChecker
+            ->expects($this->once())
+            ->method('ensureExists')
+            ->willThrowException(new GitHubApiException('GitHub API error: HTTP 500 for repository "owner/repo"'));
+
+        $this->subscriptionRepository
+            ->expects($this->never())
+            ->method('save');
+
+        $this->expectException(GitHubApiException::class);
+
+        $this->handler->handle($command);
+    }
 
     public function testInvalidEmailThrowsException(): void
     {
@@ -142,6 +228,9 @@ class HandlerTest extends TestCase
 
         $expectedToken = 'unique-generated-token';
 
+        $this->gitHubChecker
+            ->method('ensureExists');
+
         $this->tokenGenerator
             ->expects($this->exactly(2))
             ->method('generate')
@@ -165,6 +254,25 @@ class HandlerTest extends TestCase
                 $this->anything(),
                 $expectedToken
             );
+
+        $this->handler->handle($command);
+    }
+
+    public function testGitHubCheckHappensAfterDuplicateCheck(): void
+    {
+        $command = new Command('test@example.com', 'owner/repo');
+
+        $this->subscriptionRepository
+            ->expects($this->once())
+            ->method('hasByEmailAndRepo')
+            ->willReturn(true);
+
+        // GitHub should never be called if subscription already exists
+        $this->gitHubChecker
+            ->expects($this->never())
+            ->method('ensureExists');
+
+        $this->expectException(DomainException::class);
 
         $this->handler->handle($command);
     }

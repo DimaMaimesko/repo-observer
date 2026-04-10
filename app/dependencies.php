@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Application\Console\CheckNewReleasesCommand;
 use App\Application\Settings\Settings;
 use App\Application\Settings\SettingsInterface;
 use App\Domain\Subscription\Entity\EmailType;
@@ -10,9 +11,14 @@ use App\Domain\Subscription\Entity\RepoType;
 use App\Domain\Subscription\Entity\SubscriptionRepository;
 use App\Domain\Subscription\Service\ConfirmTokenGenerator;
 use App\Domain\Subscription\Service\ConfirmTokenSender;
+use App\Domain\Subscription\Service\GitHubRepositoryChecker;
+use App\Domain\Subscription\Service\ReleaseNotificationSender;
+use App\Domain\Subscription\UseCase\CheckNewReleases\Handler as CheckNewReleasesHandler;
 use App\Domain\Subscription\UseCase\Confirm\Handler as ConfirmHandler;
 use App\Domain\Subscription\UseCase\Subscribe\Handler as SubscribeHandler;
 use App\Domain\Subscription\UseCase\Unsubscribe\Handler as UnsubscribeHandler;
+use App\Infrastructure\GitHub\HttpGitHubRepositoryChecker;
+use App\Infrastructure\Mailer\SymfonyReleaseNotificationSender;
 use App\Infrastructure\Repository\DoctrineSubscriptionRepository;
 use App\ReadModel\Subscription\SubscriptionFetcher;
 use DI\ContainerBuilder;
@@ -21,6 +27,8 @@ use Doctrine\DBAL\DriverManager;
 use Doctrine\DBAL\Types\Type;
 use Doctrine\ORM\EntityManager;
 use Doctrine\ORM\ORMSetup;
+use GuzzleHttp\Client as GuzzleClient;
+use GuzzleHttp\ClientInterface;
 use Monolog\Handler\StreamHandler;
 use Monolog\Logger;
 use Monolog\Processor\UidProcessor;
@@ -105,9 +113,46 @@ return function (ContainerBuilder $containerBuilder) {
 
         ConfirmTokenGenerator::class => \DI\autowire(ConfirmTokenGenerator::class),
 
+        // HTTP client for GitHub API
+        ClientInterface::class => function () {
+            $token = $_ENV['GITHUB_TOKEN'] ?? null;
+
+            $headers = [
+                'Accept' => 'application/vnd.github+json',
+                'User-Agent' => 'RepoObserver/1.0',
+                'X-GitHub-Api-Version' => '2022-11-28',
+            ];
+
+            if ($token !== null && $token !== '') {
+                $headers['Authorization'] = sprintf('Bearer %s', $token);
+            }
+
+            return new GuzzleClient([
+                'headers' => $headers,
+            ]);
+        },
+
+        GitHubRepositoryChecker::class => function (ContainerInterface $container): GitHubRepositoryChecker {
+            return new HttpGitHubRepositoryChecker(
+                $container->get(ClientInterface::class),
+                $container->get(LoggerInterface::class),
+            );
+        },
+
+        ReleaseNotificationSender::class => function (ContainerInterface $container): ReleaseNotificationSender {
+            return new SymfonyReleaseNotificationSender(
+                $container->get(MailerInterface::class),
+                $container->get('mailer.from'),
+            );
+        },
+
+        // Use case handlers
         SubscribeHandler::class => \DI\autowire(SubscribeHandler::class),
         ConfirmHandler::class => \DI\autowire(ConfirmHandler::class),
         UnsubscribeHandler::class => \DI\autowire(UnsubscribeHandler::class),
+        CheckNewReleasesHandler::class => \DI\autowire(CheckNewReleasesHandler::class),
+        // Console commands
+        CheckNewReleasesCommand::class => \DI\autowire(CheckNewReleasesCommand::class),
 
         SubscriptionFetcher::class => function (ContainerInterface $c): SubscriptionFetcher {
             return new SubscriptionFetcher(

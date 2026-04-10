@@ -12,13 +12,17 @@ interface SubscriptionRepository
 
     public function findByEmail(Email $email): array;
 
-    public function findByRepo(Repo $repo): array;
-
-
     public function delete(Subscription $subscription): void;
 
     public function hasByEmailAndRepo(Email $email, Repo $repo);
 
     public function findByConfirmToken(string $confirmToken): ?Subscription;
+
     public function findByUnsubscribeToken(string $unsubscribeToken): ?Subscription;
+
+    public function findAllActive(): array;
+
+    public function findDistinctActiveRepos(): array;
+
+    public function findActiveByRepo(Repo $repo): array;
 }
