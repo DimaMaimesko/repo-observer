@@ -114,7 +114,12 @@ class TestCase extends PHPUnit_TestCase
         array $cookies = [],
         array $serverParams = []
     ): Request {
-        $uri = new Uri('', '', 80, $path);
+        $queryString = '';
+        if (str_contains($path, '?')) {
+            [$path, $queryString] = explode('?', $path, 2);
+        }
+
+        $uri = new Uri('', '', 80, $path, $queryString);
         $handle = fopen('php://temp', 'w+');
         $stream = (new StreamFactory())->createStreamFromResource($handle);
 
