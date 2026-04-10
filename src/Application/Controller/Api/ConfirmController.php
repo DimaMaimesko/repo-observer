@@ -10,6 +10,7 @@ use App\Domain\Subscription\UseCase\Confirm\Handler;
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Log\LoggerInterface;
 use Slim\Exception\HttpBadRequestException;
+use Slim\Exception\HttpNotFoundException;
 
 class ConfirmController extends Controller
 {
@@ -24,13 +25,15 @@ class ConfirmController extends Controller
     {
         $token = $this->resolveArg('token');
 
-        if (empty($token)) {
-            throw new HttpBadRequestException($this->request, 'Token is required');
+        try {
+            $command = new Command($token);
+            $this->handler->handle($command);
+        } catch (\DomainException $e) {
+            $this->response->getBody()->write(json_encode(['error' => $e->getMessage()]));
+            return $this->response
+                ->withHeader('Content-Type', 'application/json')
+                ->withStatus(404);
         }
-
-        $command = new Command($token);
-
-        $this->handler->handle($command);
 
         $this->response->getBody()->write(json_encode([
             'message' => 'Subscription confirmed successfully'

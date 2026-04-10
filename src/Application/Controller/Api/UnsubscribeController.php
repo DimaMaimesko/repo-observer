@@ -24,13 +24,15 @@ class UnsubscribeController extends Controller
     {
         $token = $this->resolveArg('token');
 
-        if (empty($token)) {
-            throw new HttpBadRequestException($this->request, 'Token is required');
+        try {
+            $command = new Command($token);
+            $this->handler->handle($command);
+        } catch (\DomainException $e) {
+            $this->response->getBody()->write(json_encode(['error' => $e->getMessage()]));
+            return $this->response
+                ->withHeader('Content-Type', 'application/json')
+                ->withStatus(404);
         }
-
-        $command = new Command($token);
-
-        $this->handler->handle($command);
 
         $this->response->getBody()->write(json_encode([
             'message' => 'Unsubscribed successfully'
