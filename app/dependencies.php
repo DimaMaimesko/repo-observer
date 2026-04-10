@@ -102,6 +102,11 @@ return function (ContainerBuilder $containerBuilder) {
             return $config['from'];
         },
 
+        'app.baseUrl' => function () {
+            return $_ENV['APP_BASE_URL'] ?? 'http://localhost:8081';
+        },
+
+
         ConfirmTokenSender::class => function (ContainerInterface $container) {
             return new ConfirmTokenSender(
                 $container->get(MailerInterface::class),
@@ -143,6 +148,7 @@ return function (ContainerBuilder $containerBuilder) {
             return new SymfonyReleaseNotificationSender(
                 $container->get(MailerInterface::class),
                 $container->get('mailer.from'),
+                $container->get('app.baseUrl'),
             );
         },
 

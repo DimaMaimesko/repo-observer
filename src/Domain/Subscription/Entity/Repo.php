@@ -9,7 +9,7 @@ class Repo
     private string $owner;
     private string $name;
 
-    private function __construct(string $value)
+    public function __construct(string $value)
     {
         if (empty($value)) {
             throw new InvalidArgumentException('Repo cannot be empty');

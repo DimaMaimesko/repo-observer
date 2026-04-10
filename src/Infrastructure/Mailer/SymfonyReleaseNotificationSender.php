@@ -15,12 +15,14 @@ class SymfonyReleaseNotificationSender implements ReleaseNotificationSender
     public function __construct(
         private readonly MailerInterface $mailer,
         private readonly string $fromEmail,
+        private readonly string $baseUrl,
     ) {
     }
 
     public function send(Email $email, Repo $repo, string $tag, string $unsubscribeToken): void
     {
         $repoUrl = sprintf('https://github.com/%s/releases/tag/%s', $repo->toString(), $tag);
+        $unsubscribeUrl = sprintf('%s/api/unsubscribe/%s', rtrim($this->baseUrl, '/'), $unsubscribeToken);
 
         $message = (new MimeEmail())
             ->from($this->fromEmail)
@@ -31,18 +33,18 @@ class SymfonyReleaseNotificationSender implements ReleaseNotificationSender
                 $repo->toString(),
                 $tag,
                 $repoUrl,
-                $unsubscribeToken
+                $unsubscribeUrl
             ))
             ->html(sprintf(
                 '<h1>New Release: %s</h1>'
                 . '<p>Version: <strong>%s</strong></p>'
                 . '<p><a href="%s">View Release on GitHub</a></p>'
                 . '<hr>'
-                . '<p><small>To unsubscribe, use token: %s</small></p>',
+                . '<p><small><a href="%s">Unsubscribe</a></small></p>',
                 htmlspecialchars($repo->toString(), ENT_QUOTES, 'UTF-8'),
                 htmlspecialchars($tag, ENT_QUOTES, 'UTF-8'),
                 htmlspecialchars($repoUrl, ENT_QUOTES, 'UTF-8'),
-                htmlspecialchars($unsubscribeToken, ENT_QUOTES, 'UTF-8')
+                htmlspecialchars($unsubscribeUrl, ENT_QUOTES, 'UTF-8')
             ));
 
         $this->mailer->send($message);
