@@ -7,7 +7,13 @@ use App\Application\Settings\SettingsInterface;
 use App\Domain\Subscription\Entity\EmailType;
 use App\Domain\Subscription\Entity\IdType;
 use App\Domain\Subscription\Entity\RepoType;
+use App\Domain\Subscription\Entity\SubscriptionRepository;
+use App\Domain\Subscription\Service\ConfirmTokenGenerator;
 use App\Domain\Subscription\Service\ConfirmTokenSender;
+use App\Domain\Subscription\UseCase\Confirm\Handler as ConfirmHandler;
+use App\Domain\Subscription\UseCase\Subscribe\Handler as SubscribeHandler;
+use App\Domain\Subscription\UseCase\Unsubscribe\Handler as UnsubscribeHandler;
+use App\Infrastructure\Repository\DoctrineSubscriptionRepository;
 use App\ReadModel\Subscription\SubscriptionFetcher;
 use DI\ContainerBuilder;
 use Doctrine\DBAL\Connection;
@@ -71,6 +77,7 @@ return function (ContainerBuilder $containerBuilder) {
 
             return new EntityManager($connection, $config);
         },
+
         ValidatorInterface::class => function (ContainerInterface $c) {
             return Validation::createValidatorBuilder()
                 ->enableAnnotationMapping()
@@ -93,7 +100,15 @@ return function (ContainerBuilder $containerBuilder) {
                 $container->get('mailer.from')
             );
         },
-        // Read Model
+
+        SubscriptionRepository::class => \DI\autowire(DoctrineSubscriptionRepository::class),
+
+        ConfirmTokenGenerator::class => \DI\autowire(ConfirmTokenGenerator::class),
+
+        SubscribeHandler::class => \DI\autowire(SubscribeHandler::class),
+        ConfirmHandler::class => \DI\autowire(ConfirmHandler::class),
+        UnsubscribeHandler::class => \DI\autowire(UnsubscribeHandler::class),
+
         SubscriptionFetcher::class => function (ContainerInterface $c): SubscriptionFetcher {
             return new SubscriptionFetcher(
                 $c->get(Connection::class),

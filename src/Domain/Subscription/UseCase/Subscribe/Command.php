@@ -15,4 +15,10 @@ class Command
     #[Assert\NotBlank]
     public $repo;
 
+    public function __construct(string $email, string $repo)
+    {
+        $this->email = $email;
+        $this->repo = $repo;
+    }
+
 }

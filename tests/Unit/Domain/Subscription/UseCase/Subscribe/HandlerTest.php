@@ -38,9 +38,7 @@ class HandlerTest extends TestCase
 
     public function testSuccessfulSubscription(): void
     {
-        $command = new Command();
-        $command->email = 'test@example.com';
-        $command->repo = 'owner/repo';
+        $command = new Command('test@example.com','owner/repo');
 
         $expectedToken = 'unique-generated-token';
 
@@ -73,9 +71,7 @@ class HandlerTest extends TestCase
 
     public function testSubscriptionAlreadyExists(): void
     {
-        $command = new Command();
-        $command->email = 'existing@example.com';
-        $command->repo = 'owner/repository';
+        $command = new Command('test@example.com','owner/repo');
 
         $this->subscriptionRepository
             ->expects($this->once())
@@ -103,9 +99,7 @@ class HandlerTest extends TestCase
 
     public function testInvalidEmailThrowsException(): void
     {
-        $command = new Command();
-        $command->email = 'invalid-email';
-        $command->repo = 'owner/repo';
+        $command = new Command('invalid-email','owner/repo');
 
         $this->expectException(\InvalidArgumentException::class);
         $this->expectExceptionMessage('Incorrect email.');
@@ -115,9 +109,7 @@ class HandlerTest extends TestCase
 
     public function testInvalidRepositoryFormatThrowsException(): void
     {
-        $command = new Command();
-        $command->email = 'test@example.com';
-        $command->repo = 'invalid-repo-format';
+        $command = new Command('test@example.com', 'invalid-repo-format');
 
         $this->expectException(\InvalidArgumentException::class);
         $this->expectExceptionMessage('Invalid repository format. Expected format: owner/repo');
@@ -127,9 +119,7 @@ class HandlerTest extends TestCase
 
     public function testEmptyEmailThrowsException(): void
     {
-        $command = new Command();
-        $command->email = '';
-        $command->repo = 'owner/repo';
+        $command = new Command('', 'owner/repo');
 
         $this->expectException(\InvalidArgumentException::class);
 
@@ -138,9 +128,7 @@ class HandlerTest extends TestCase
 
     public function testEmptyRepositoryThrowsException(): void
     {
-        $command = new Command();
-        $command->email = 'test@example.com';
-        $command->repo = '';
+        $command = new Command('test@example.com', '');
 
         $this->expectException(\InvalidArgumentException::class);
         $this->expectExceptionMessage('Repo cannot be empty');
@@ -150,9 +138,7 @@ class HandlerTest extends TestCase
 
     public function testConfirmTokenIsGeneratedAndUsed(): void
     {
-        $command = new Command();
-        $command->email = 'test@example.com';
-        $command->repo = 'owner/repo';
+        $command = new Command('test@example.com', 'owner/repo');
 
         $expectedToken = 'unique-generated-token';
 
