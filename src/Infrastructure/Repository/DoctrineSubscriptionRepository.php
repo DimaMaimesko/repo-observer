@@ -70,4 +70,10 @@ class DoctrineSubscriptionRepository implements SubscriptionRepository
         return $this->entityManager->getRepository(Subscription::class)
             ->findOneBy(['confirmToken' => $confirmToken]);
     }
+
+    public function findByUnsubscribeToken(string $unsubscribeToken): ?Subscription
+    {
+        return $this->entityManager->getRepository(Subscription::class)
+            ->findOneBy(['unsubscribeToken' => $unsubscribeToken]);
+    }
 }

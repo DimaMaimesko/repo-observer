@@ -31,6 +31,9 @@ class Subscription
     #[ORM\Column(name: 'confirm_token', type: 'string', length: 255, nullable: true)]
     private ?string $confirmToken = null;
 
+    #[ORM\Column(name: 'unsubscribe_token', type: 'string', length: 255)]
+    private string $unsubscribeToken;
+
     #[ORM\Column(type: 'string', length: 16)]
     private string $status;
 
@@ -47,12 +50,14 @@ class Subscription
         Id $id,
         Email $email,
         Repo $repo,
-        string $confirmToken
+        string $confirmToken,
+        string $unsubscribeToken
     ) {
         $this->id = $id;
         $this->email = $email;
         $this->repo = $repo;
         $this->confirmToken = $confirmToken;
+        $this->unsubscribeToken = $unsubscribeToken;
         $this->status = self::STATUS_PENDING;
         $this->confirmed = false;
         $this->lastSeenTag = null;
@@ -64,10 +69,10 @@ class Subscription
         Id $id,
         Email $email,
         Repo $repo,
-        ?string $confirmToken = null
-
+        ?string $confirmToken,
+        string $unsubscribeToken
     ): self {
-        return new self($id, $email, $repo, $confirmToken);
+        return new self($id, $email, $repo, $confirmToken, $unsubscribeToken);
     }
 
     public function confirm(): void
@@ -77,6 +82,18 @@ class Subscription
         }
 
         $this->confirmed = true;
+        $this->confirmToken = null;
+        $this->status = self::STATUS_ACTIVE;
+        $this->updatedAt = new \DateTimeImmutable();
+    }
+
+    public function unsubscribe(): void
+    {
+        if ($this->status === self::STATUS_DISABLED) {
+            throw new InvalidArgumentException('Subscription is already unsubscribed');
+        }
+
+        $this->status = self::STATUS_DISABLED;
         $this->updatedAt = new \DateTimeImmutable();
     }
 
@@ -130,6 +147,11 @@ class Subscription
         return $this->confirmToken;
     }
 
+    public function getUnsubscribeToken(): string
+    {
+        return $this->unsubscribeToken;
+    }
+
     public function isPending(): bool
     {
         return $this->status === self::STATUS_PENDING;
@@ -138,5 +160,10 @@ class Subscription
     public function isActive(): bool
     {
         return $this->status === self::STATUS_ACTIVE;
+    }
+
+    public function isDisabled(): bool
+    {
+        return $this->status === self::STATUS_DISABLED;
     }
 }

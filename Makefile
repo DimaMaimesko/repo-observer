@@ -9,8 +9,12 @@ down: ## Stop containers
 shell: ## Enter container shell
 	docker-compose exec slim sh
 
+migrate: ## Drop migrations
+	docker-compose exec slim php bin/doctrine.php orm:schema-tool:drop --force --full-database
+
 migrate: ## Run migrations
 	docker-compose exec slim php vendor/bin/doctrine-migrations migrate --no-interaction
+
 
 migrate-diff: ## Generate new migration
 	docker-compose exec slim php vendor/bin/doctrine-migrations diff

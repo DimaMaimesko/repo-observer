@@ -8,9 +8,6 @@ use App\Domain\Subscription\Entity\SubscriptionRepository;
 
 class Handler
 {
-    private $users;
-    private $flusher;
-
     public function __construct(
         protected SubscriptionRepository $subscriptions,
     ) {

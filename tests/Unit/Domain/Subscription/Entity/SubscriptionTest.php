@@ -18,7 +18,7 @@ class SubscriptionTest extends TestCase
         $repo = Repo::fromString('owner/repo');
         $token = 'test-token-123';
 
-        $subscription = Subscription::create($id, $email, $repo, $token);
+        $subscription = Subscription::create($id, $email, $repo, $token, $token);
 
         $this->assertSame($id, $subscription->getId());
         $this->assertSame($email, $subscription->getEmail());
@@ -36,6 +36,7 @@ class SubscriptionTest extends TestCase
             Id::next(),
             new Email('test@example.com'),
             Repo::fromString('owner/repo'),
+            'token',
             'token'
         );
 
@@ -52,6 +53,7 @@ class SubscriptionTest extends TestCase
             Id::next(),
             new Email('test@example.com'),
             Repo::fromString('owner/repo'),
+            'token',
             'token'
         );
 
@@ -69,6 +71,7 @@ class SubscriptionTest extends TestCase
             Id::next(),
             new Email('test@example.com'),
             Repo::fromString('owner/repo'),
+            'token',
             'token'
         );
 
@@ -85,6 +88,7 @@ class SubscriptionTest extends TestCase
             Id::next(),
             new Email('test@example.com'),
             Repo::fromString('owner/repo'),
+            'token',
             'token'
         );
 
@@ -102,6 +106,7 @@ class SubscriptionTest extends TestCase
             Id::next(),
             new Email('test@example.com'),
             Repo::fromString('owner/repo'),
+            'token',
             'token'
         );
 

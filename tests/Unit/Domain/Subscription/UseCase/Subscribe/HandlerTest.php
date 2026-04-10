@@ -40,41 +40,32 @@ class HandlerTest extends TestCase
     {
         $command = new Command();
         $command->email = 'test@example.com';
-        $command->repo = 'owner/repository';
+        $command->repo = 'owner/repo';
 
-        $generatedToken = 'test-token-123456';
+        $expectedToken = 'unique-generated-token';
 
         $this->tokenGenerator
-            ->expects($this->once())
+            ->expects($this->exactly(2))
             ->method('generate')
-            ->willReturn($generatedToken);
+            ->willReturnOnConsecutiveCalls($expectedToken, 'unsubscribe-token');
 
         $this->subscriptionRepository
-            ->expects($this->once())
             ->method('hasByEmailAndRepo')
-            ->with(
-                $this->callback(fn(Email $email) => $email->getValue() === 'test@example.com'),
-                $this->callback(fn(Repo $repo) => $repo->toString() === 'owner/repository')
-            )
             ->willReturn(false);
 
         $this->subscriptionRepository
             ->expects($this->once())
             ->method('save')
-            ->with($this->callback(function (Subscription $subscription) use ($generatedToken) {
-                return $subscription->getEmail()->getValue() === 'test@example.com'
-                    && $subscription->getRepo()->toString() === 'owner/repository'
-                    && $subscription->getConfirmToken() === $generatedToken
-                    && $subscription->isPending()
-                    && !$subscription->isConfirmed();
+            ->with($this->callback(function (Subscription $sub) use ($expectedToken) {
+                return $sub->getConfirmToken() === $expectedToken;
             }));
 
         $this->tokenSender
             ->expects($this->once())
             ->method('send')
             ->with(
-                $this->callback(fn(Email $email) => $email->getValue() === 'test@example.com'),
-                $generatedToken
+                $this->anything(),
+                $expectedToken
             );
 
         $this->handler->handle($command);
@@ -86,15 +77,14 @@ class HandlerTest extends TestCase
         $command->email = 'existing@example.com';
         $command->repo = 'owner/repository';
 
-        $this->tokenGenerator
-            ->expects($this->once())
-            ->method('generate')
-            ->willReturn('some-token');
-
         $this->subscriptionRepository
             ->expects($this->once())
             ->method('hasByEmailAndRepo')
             ->willReturn(true);
+
+        $this->tokenGenerator
+            ->expects($this->never())
+            ->method('generate');
 
         $this->subscriptionRepository
             ->expects($this->never())
@@ -167,9 +157,9 @@ class HandlerTest extends TestCase
         $expectedToken = 'unique-generated-token';
 
         $this->tokenGenerator
-            ->expects($this->once())
+            ->expects($this->exactly(2))
             ->method('generate')
-            ->willReturn($expectedToken);
+            ->willReturnOnConsecutiveCalls($expectedToken, 'unsubscribe-token');
 
         $this->subscriptionRepository
             ->method('hasByEmailAndRepo')

@@ -28,17 +28,19 @@ class Handler
 
         $repo = Repo::fromString($command->repo);
 
-        $confirmToken = $this->generator->generate();
-
         if ($this->subscriptions->hasByEmailAndRepo($email, $repo)) {
             throw new \DomainException('Subscription with this email and repository already exists.');
         }
+
+        $confirmToken = $this->generator->generate();
+        $unsubscribeToken = $this->generator->generate();
 
         $subscription = Subscription::create(
             Id::next(),
             $email,
             $repo,
             $confirmToken,
+            $unsubscribeToken,
         );
 
         $this->subscriptions->save($subscription);

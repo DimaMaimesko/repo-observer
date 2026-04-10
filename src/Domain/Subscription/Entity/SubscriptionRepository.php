@@ -20,4 +20,5 @@ interface SubscriptionRepository
     public function hasByEmailAndRepo(Email $email, Repo $repo);
 
     public function findByConfirmToken(string $confirmToken): ?Subscription;
+    public function findByUnsubscribeToken(string $unsubscribeToken): ?Subscription;
 }

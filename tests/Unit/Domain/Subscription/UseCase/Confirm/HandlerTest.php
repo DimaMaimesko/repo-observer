@@ -38,6 +38,7 @@ class HandlerTest extends TestCase
             Id::next(),
             new Email('test@example.com'),
             Repo::fromString('owner/repo'),
+            $token,
             $token
         );
 
@@ -90,6 +91,7 @@ class HandlerTest extends TestCase
             Id::next(),
             new Email('test@example.com'),
             Repo::fromString('owner/repo'),
+            $token,
             $token
         );
 
@@ -120,6 +122,7 @@ class HandlerTest extends TestCase
             Id::next(),
             new Email('test@example.com'),
             Repo::fromString('owner/repo'),
+            $token,
             $token
         );
 

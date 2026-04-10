@@ -35,6 +35,7 @@ class DoctrineSubscriptionRepositoryTest extends \Tests\Integration\TestCase
             $id,
             new Email('test@example.com'),
             Repo::fromString('owner/repo'),
+            'token-123',
             'token-123'
         );
 
@@ -58,6 +59,7 @@ class DoctrineSubscriptionRepositoryTest extends \Tests\Integration\TestCase
             Id::next(),
             $email,
             Repo::fromString('owner/repo1'),
+            'token1',
             'token1'
         );
 
@@ -65,6 +67,7 @@ class DoctrineSubscriptionRepositoryTest extends \Tests\Integration\TestCase
             Id::next(),
             $email,
             Repo::fromString('owner/repo2'),
+            'token2',
             'token2'
         );
 
@@ -87,6 +90,7 @@ class DoctrineSubscriptionRepositoryTest extends \Tests\Integration\TestCase
             Id::next(),
             $email,
             $repo,
+            'token',
             'token'
         );
 
@@ -107,6 +111,7 @@ class DoctrineSubscriptionRepositoryTest extends \Tests\Integration\TestCase
             $id,
             new Email('test@example.com'),
             Repo::fromString('owner/repo'),
+            'token',
             'token'
         );
 
