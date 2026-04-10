@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Application\Controller\Api\SubscriptionController;
 use App\Application\Controller\TestController;
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
@@ -15,5 +16,8 @@ return function (App $app) {
 
 
     $app->get('/', TestController::class);
+
+    $app->get('/api/subscriptions', SubscriptionController::class);
+
 
 };

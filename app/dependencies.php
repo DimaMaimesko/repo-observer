@@ -8,7 +8,9 @@ use App\Domain\Subscription\Entity\EmailType;
 use App\Domain\Subscription\Entity\IdType;
 use App\Domain\Subscription\Entity\RepoType;
 use App\Domain\Subscription\Service\ConfirmTokenSender;
+use App\ReadModel\Subscription\SubscriptionFetcher;
 use DI\ContainerBuilder;
+use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\DriverManager;
 use Doctrine\DBAL\Types\Type;
 use Doctrine\ORM\EntityManager;
@@ -26,6 +28,9 @@ use Symfony\Component\Validator\Validator\ValidatorInterface;
 
 return function (ContainerBuilder $containerBuilder) {
     $containerBuilder->addDefinitions([
+        Connection::class => function (ContainerInterface $c): Connection {
+            return $c->get(EntityManager::class)->getConnection();
+        },
         LoggerInterface::class => function (ContainerInterface $c) {
             $settings = $c->get(SettingsInterface::class);
 
@@ -86,6 +91,13 @@ return function (ContainerBuilder $containerBuilder) {
             return new ConfirmTokenSender(
                 $container->get(MailerInterface::class),
                 $container->get('mailer.from')
+            );
+        },
+        // Read Model
+        SubscriptionFetcher::class => function (ContainerInterface $c): SubscriptionFetcher {
+            return new SubscriptionFetcher(
+                $c->get(Connection::class),
+                $c->get(EntityManager::class)
             );
         },
     ]);
