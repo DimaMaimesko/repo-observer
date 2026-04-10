@@ -33,3 +33,12 @@ composer-update: ## Update composer dependencies
 
 logs: ## Show container logs
 	docker-compose logs -f slim
+
+test:
+	./vendor/bin/phpunit
+
+test-unit:
+	./vendor/bin/phpunit --testsuite Unit
+
+test-integration:
+	./vendor/bin/phpunit --testsuite Integration
