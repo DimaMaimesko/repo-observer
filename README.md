@@ -1,42 +1,128 @@
-# Slim Framework 4 Skeleton Application
+## Repo Observer
 
-[![Coverage Status](https://coveralls.io/repos/github/slimphp/Slim-Skeleton/badge.svg?branch=master)](https://coveralls.io/github/slimphp/Slim-Skeleton?branch=master)
+A Slim Framework 4 application for monitoring GitHub repository releases and sending notifications.
 
-Use this skeleton application to quickly setup and start working on a new Slim Framework 4 application. This application uses the latest Slim 4 with Slim PSR-7 implementation and PHP-DI container implementation. It also uses the Monolog logger.
+### Requirements
 
-This skeleton application was built for Composer. This makes setting up a new Slim Framework application quick and easy.
+- Docker & Docker Compose (recommended)
 
-## Install the Application
+### Installation
 
-Run this command from the directory in which you want to install your new Slim Framework application. You will require PHP 7.4 or newer.
+#### 1. Clone the Repository
 
 ```bash
-composer create-project slim/slim-skeleton [my-app-name]
+git clone https://github.com/DimaMaimesko/repo-observer.git
+cd repo-observer
 ```
-
-Replace `[my-app-name]` with the desired directory name for your new application. You'll want to:
-
-* Point your virtual host document root to your new application's `public/` directory.
-* Ensure `logs/` is web writable.
-
-To run the application in development, you can run these commands 
+#### 2. Copy the example environment file
 
 ```bash
-cd [my-app-name]
-composer start
+cp .env.example .env
 ```
+#### 3. Start the Application
 
-Or you can use `docker-compose` to run the app with `docker`, so you can run these commands:
 ```bash
-cd [my-app-name]
 docker-compose up -d
 ```
-After that, open `http://localhost:8080` in your browser.
-
-Run this command in the application directory to run the test suite
+#### 4. Install Dependencies
 
 ```bash
-composer test
+docker-compose exec slim composer install
 ```
+#### 5. Run Database Migrations
 
-That's it! Now go build something cool.
+```bash
+docker-compose exec slim php vendor/bin/doctrine-migrations migrate --no-interaction
+```
+###  Access the Application (Local)
+
+#### Application web interface: http://localhost:8081
+#### API: http://localhost:8081/swagger.html
+#### MailPit (Email viewer): http://localhost:8025
+
+###  Access the Application (AWS EC2)
+
+#### Application web interface: http://ec2-18-215-163-188.compute-1.amazonaws.com
+#### API: http://ec2-18-215-163-188.compute-1.amazonaws.com/swagger.html
+
+### Архітектура
+
+Проєкт зроблено з використанням фреймворків **Slim Framework 4** та **Doctrine**.
+При виконанні проекта намагався притримуватися принципів **Domain Driven Design**, чистої архітектури та **CQRS** паттерну.
+
+- **Доменна логіка** розміщена в `src/Domain`, у Value Objects (`Email`, `Repo`, `Id`) виконується валідація данних, entity `Subscription` представляє собою **Rich Domain Model** з інкапсульованою бізнес логікою (методи `confirm()`, `unsubscribe()`, `updateLastSeenTag()`).
+- Використовується **Repository Pattern** - інтерфейс репозиторію на стороні домену, конкретна реалізація інтерфейсу - на стороні інфраструктури (`Infrastructure/DoctrineSubscriptionRepository.php`).
+- **Доменні сервіси** (`src/Domain/Subscription/Service`) представляють собою чітковизначені інтерфейси, які реалізуються на стороні інфраструктури або конкретні сервіси які не належать до entity, але використовуються в межах бізнес логіки (в use cases).
+- **Use cases** (`src/Domain/Subscription/UseCase`) представляють собою сценарії використання нашої бізнес логіки, кожен сценарій являє собою команду (**Command**) та обробник (**Handler**), вони аркеструють роботу доменних об'єктів не містячи бізнес логіки самі по собі.
+- В контексті **CQRS** паттерну use cases представляють собою команди (**Command**) які використовують доменні сутності та змінють стан системи, a `src/Domain/ReadModel/Subscription/SubscriptionFetcher` представляє собою модель запросів (**Query**), які для відображення інформації використовують швидкі запроси в базу данних (PDO).
+- `src/Infrastructure` - імплементація інтерфейсів доменних об'єктів, інтеграція з зовнішніми сервісами (Mailer, GitHub) та репозіторієм.
+
+### Тести
+
+Реалізовані **unit tests** та **integration tests**.
+- **Unit tests** працюють повністю ізольовано від зовнішнього середовища - не використовують базу данних, не відсилають повідомлення на електронну пошту, не використовують зовнішні API (GitHub), замість цього використовують mock-об'єкти. Unit тестами покрита доменна логіка та use cases.
+- **Інтеграційні тести** перевіряють роботу контроллерів з реальними HTTP запросами, тестовою базою данних та меілером (Mailpit). (Але запроси в GitHub API імітуються). Також інтеграційними тестами перевіряється робота реальних Mailer, Repository та ReadModel.
+- Також зроблений тест який тестує цілком весь флоу підписки та відписки, це мабуть вже можна віднести до **E2E тестів**.
+
+
+Для періодичного сканування підписок реалізовано **cron job** який запускається раз на 5 хвилин і сканує всі активні підписки.
+Для локальної розробки в якості mail сервера використовується **Mailpit**, веб інтерфейс якого доступний за адресою [http://localhost:8025](http://localhost:8025).
+
+### Обробка помилок зовнішнього API
+
+У нас є два сценарії отримання помилок **429 Too Many Requests** від зовнішнього API:
+
+1. **Під час підписки на репозиторій**: Ми повертаємо користувачу наступний респонс:
+   ```json
+   {
+     "error": "GitHub API rate limit exceeded. Retry after 120 seconds.",
+     "retry_after": 120
+   }
+   ```
+   Таким чином він знає причину помилки і знає через який час спробувати знову.
+
+2. **Під час роботи cron job зі сканування репозіторіїв**: При отриманні помилки 429 - припиняємо всю подальшу роботу так як немає сенсу продовжувати далі. Через 5 хвилин процесс сканування запуститься знову і якщо rate limit збросився - повторюємо сканування.
+
+### User flow
+
+1. Користувач підписується на репозиторій.
+2. Йому приходить лист зі ссилкою підтвердженням підписки.
+3. Користувач підтверджує підписку на репозиторій.
+4. При публікації нової версії репозиторію користувач отримує лист з посиланням на нову версію. Також в листі є кнопка для відписки від репозиторію.
+
+### Деплой
+
+Деплой виконується на **AWS EC2 instance** через **CI/CD pipeline**.
+Деплоймент флоу виглядає наступним чином:
+
+1. Push комміта в репозіторій.
+2. Після push тригериться **CI pipeline**.
+3. Запускається лінтер.
+4. Запускаються тести.
+5. Якщо попередні кроки пройшли успішно - запускається **CD pipeline**.
+6. Білдиться **docker image**.
+7. Docker image пушиться в **DockerHub**.
+8. SSH to EC2 → Pull new image → Restart containers.
+9. Run migrations → Verify deployment.
+
+### Конфігурація Docker
+
+Конфігурація Docker контейнерів для прода відрізняється від конфігурації для локального розроблення.
+
+#### Local Development (`docker-compose.yml`)
+- **5 services**: slim, postgres, redis, mailer, cron
+- Uses PHP built-in server (`php -S`)
+- **PostgreSQL 16**
+- Includes **Mailpit** (email testing tool)
+- Separate **cron service** for scheduled tasks
+
+#### Production (`docker-compose.prod.yml`)
+- **3 services**: app, postgres, redis
+- Uses **Nginx + PHP-FPM** (via `Dockerfile.prod`)
+- **PostgreSQL 15**
+- **Sendgrid SMTP** instead of mail testing tool
+- Cron handled inside app container (via **Supervisor**)
+
+### Redis-кешування
+Для реалізації Redis-кешування було використано Decorator pattern. **CachedGitHubRepositoryChecker** декорує **GitHubRepositoryChecker**,
+обидва реалізують інтерфейс **GitHubRepositoryChecker**, декоратор додає кешуючу поведінку "навколо" оригінальної поведінки не змінюючи її кода.

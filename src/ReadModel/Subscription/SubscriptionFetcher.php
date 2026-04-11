@@ -9,14 +9,9 @@ use Doctrine\ORM\EntityRepository;
 
 class SubscriptionFetcher
 {
-    private EntityRepository $repository;
-
     public function __construct(
         protected Connection $connection,
-        protected EntityManagerInterface $entityManager
-    )
-    {
-        $this->repository = $entityManager->getRepository(Subscription::class);
+    ) {
     }
 
     public function getActiveByEmail(string $email): array
