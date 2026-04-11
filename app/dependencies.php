@@ -110,7 +110,8 @@ return function (ContainerBuilder $containerBuilder) {
         ConfirmTokenSender::class => function (ContainerInterface $container) {
             return new ConfirmTokenSender(
                 $container->get(MailerInterface::class),
-                $container->get('mailer.from')
+                $container->get('mailer.from'),
+                $container->get('app.baseUrl')
             );
         },
 

@@ -6,6 +6,7 @@ use App\Application\Controller\Api\ConfirmController;
 use App\Application\Controller\Api\SubscribeController;
 use App\Application\Controller\Api\SubscriptionController;
 use App\Application\Controller\Api\UnsubscribeController;
+use App\Application\Controller\HomeController;
 use App\Application\Controller\TestController;
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
@@ -18,7 +19,9 @@ return function (App $app) {
     });
 
 
-    $app->get('/', TestController::class);
+//    $app->get('/', TestController::class);
+    $app->get('/', HomeController::class);
+
 
     $app->post('/api/subscribe', SubscribeController::class);
     $app->get('/api/confirm/{token}', ConfirmController::class);
