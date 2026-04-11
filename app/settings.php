@@ -16,16 +16,18 @@ return function (ContainerBuilder $containerBuilder) {
                 'logErrorDetails'     => false,
                 'logger' => [
                     'name' => 'slim-app',
-                    'path' => isset($_ENV['docker']) ? 'php://stdout' : __DIR__ . '/../logs/app.log',
+                    'path' => (getenv('docker') ?: ($_ENV['docker'] ?? false))
+                        ? 'php://stdout'
+                        : __DIR__ . '/../logs/app.log',
                     'level' => Logger::DEBUG,
                 ],
                 'db' => [
                     'driver'   => 'pdo_pgsql',
-                    'host'     => $_ENV['DB_HOST']     ?? 'localhost',
-                    'port'     => $_ENV['DB_PORT']     ?? '5432',
-                    'dbname'   => $_ENV['DB_NAME']     ?? 'repo_observer',
-                    'user'     => $_ENV['DB_USER']     ?? 'app',
-                    'password' => $_ENV['DB_PASSWORD'] ?? 'secret',
+                    'host'     => getenv('DB_HOST') ?: ($_ENV['DB_HOST'] ?? 'localhost'),
+                    'port'     => getenv('DB_PORT') ?: ($_ENV['DB_PORT'] ?? '5432'),
+                    'dbname'   => getenv('DB_NAME') ?: ($_ENV['DB_NAME'] ?? 'repo_observer'),
+                    'user'     => getenv('DB_USER') ?: ($_ENV['DB_USER'] ?? 'app'),
+                    'password' => getenv('DB_PASSWORD') ?: ($_ENV['DB_PASSWORD'] ?? 'secret'),
                     'charset'  => 'utf8',
                 ],
             ]);
