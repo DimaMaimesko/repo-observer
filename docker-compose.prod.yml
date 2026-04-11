@@ -21,10 +21,14 @@ services:
             - MAILER_FROM=${MAILER_FROM}
             - GITHUB_TOKEN=${GITHUB_TOKEN}
             - APP_BASE_URL=${APP_BASE_URL}
+            - REDIS_HOST=redis
+            - REDIS_PORT=6379
             - DOCKER=true
             - docker=true
         depends_on:
             postgres:
+                condition: service_healthy
+            redis:
                 condition: service_healthy
         volumes:
             - ./logs:/var/www/html/logs
@@ -54,10 +58,27 @@ services:
             timeout: 5s
             retries: 5
 
+    redis:
+        image: redis:7-alpine
+        container_name: repo-observer-redis
+        restart: unless-stopped
+        command: redis-server --appendonly yes
+        volumes:
+            - redis_data:/data
+        networks:
+            - app-network
+        healthcheck:
+            test: ["CMD", "redis-cli", "ping"]
+            interval: 10s
+            timeout: 5s
+            retries: 5
+
 networks:
     app-network:
         driver: bridge
 
 volumes:
     postgres_data:
+        driver: local
+    redis_data:
         driver: local
