@@ -99,7 +99,24 @@ jobs:
           sed -i 's/DOCKER=.*/DOCKER=false/' .env
 
       - name: Run database migrations
+        env:
+          DB_HOST: localhost
+          DB_PORT: 5432
+          DB_NAME: repo_observer_test
+          DB_USER: test_user
+          DB_PASSWORD: test_password
+          DOCKER: false
         run: php vendor/bin/doctrine-migrations migrate --no-interaction
 
       - name: Run tests
+        env:
+          DB_HOST: localhost
+          DB_PORT: 5432
+          DB_NAME: repo_observer_test
+          DB_USER: test_user
+          DB_PASSWORD: test_password
+          MAILER_DSN: smtp://localhost:1025
+          MAILER_FROM: test@example.com
+          DOCKER: false
+          APP_BASE_URL: http://localhost
         run: vendor/bin/phpunit --coverage-text
