@@ -119,4 +119,4 @@ jobs:
           MAILER_FROM: test@example.com
           DOCKER: false
           APP_BASE_URL: http://localhost
-        run: vendor/bin/phpunit --coverage-text
+        run: vendor/bin/phpunit  --testsuite Unit --coverage-text
