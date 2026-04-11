@@ -4,6 +4,8 @@ volumes:
         driver: local
     postgres_data:
         driver: local
+    redis_data:
+        driver: local
 
 services:
     slim:
@@ -21,6 +23,8 @@ services:
             DB_PASSWORD: "${DB_PASSWORD}"
             MAILER_DSN: "${MAILER_DSN}"
             MAILER_FROM: "${MAILER_FROM}"
+            REDIS_HOST: "${REDIS_HOST:-redis}"
+            REDIS_PORT: "${REDIS_PORT:-6379}"
         ports:
             - "8081:8080"
         volumes:
@@ -29,6 +33,7 @@ services:
         depends_on:
             - postgres
             - mailer
+            - redis
 
     postgres:
         image: postgres:16-alpine
@@ -40,6 +45,14 @@ services:
             - "5432:5432"
         volumes:
             - postgres_data:/var/lib/postgresql/data
+
+    redis:
+        image: redis:7-alpine
+        command: redis-server --appendonly yes
+        ports:
+            - "6379:6379"
+        volumes:
+            - redis_data:/data
 
     mailer:
         image: axllent/mailpit
@@ -72,9 +85,12 @@ services:
             MAILER_DSN: "${MAILER_DSN}"
             MAILER_FROM: "${MAILER_FROM}"
             GITHUB_TOKEN: "${GITHUB_TOKEN:-}"
+            REDIS_HOST: "${REDIS_HOST:-redis}"
+            REDIS_PORT: "${REDIS_PORT:-6379}"
         volumes:
             - .:/var/www
             - logs:/var/www/logs
         depends_on:
             - postgres
             - mailer
+            - redis

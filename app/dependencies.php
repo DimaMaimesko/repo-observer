@@ -17,6 +17,7 @@ use App\Domain\Subscription\UseCase\CheckNewReleases\Handler as CheckNewReleases
 use App\Domain\Subscription\UseCase\Confirm\Handler as ConfirmHandler;
 use App\Domain\Subscription\UseCase\Subscribe\Handler as SubscribeHandler;
 use App\Domain\Subscription\UseCase\Unsubscribe\Handler as UnsubscribeHandler;
+use App\Infrastructure\GitHub\CachedGitHubRepositoryChecker;
 use App\Infrastructure\GitHub\HttpGitHubRepositoryChecker;
 use App\Infrastructure\Mailer\SymfonyReleaseNotificationSender;
 use App\Infrastructure\Repository\DoctrineSubscriptionRepository;
@@ -34,6 +35,7 @@ use Monolog\Logger;
 use Monolog\Processor\UidProcessor;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
+use Symfony\Component\Cache\Adapter\RedisAdapter;
 use Symfony\Component\Mailer\Mailer;
 use Symfony\Component\Mailer\MailerInterface;
 use Symfony\Component\Mailer\Transport;
@@ -138,9 +140,35 @@ return function (ContainerBuilder $containerBuilder) {
             ]);
         },
 
-        GitHubRepositoryChecker::class => function (ContainerInterface $container): GitHubRepositoryChecker {
+        // Redis cache adapter
+        RedisAdapter::class => function (ContainerInterface $container): RedisAdapter {
+            $redisHost = $_ENV['REDIS_HOST'] ?? 'redis';
+            $redisPort = (int) ($_ENV['REDIS_PORT'] ?? 6379);
+
+            $redisConnection = RedisAdapter::createConnection(
+                sprintf('redis://%s:%d', $redisHost, $redisPort)
+            );
+
+            return new RedisAdapter(
+                $redisConnection,
+                'github_api',
+                0 // default TTL (we set it per-item in the decorator)
+            );
+        },
+
+        // Base HTTP implementation
+        HttpGitHubRepositoryChecker::class => function (ContainerInterface $container): HttpGitHubRepositoryChecker {
             return new HttpGitHubRepositoryChecker(
                 $container->get(ClientInterface::class),
+                $container->get(LoggerInterface::class),
+            );
+        },
+
+        // Cached implementation (wraps the HTTP implementation)
+        GitHubRepositoryChecker::class => function (ContainerInterface $container): GitHubRepositoryChecker {
+            return new CachedGitHubRepositoryChecker(
+                $container->get(HttpGitHubRepositoryChecker::class),
+                $container->get(RedisAdapter::class),
                 $container->get(LoggerInterface::class),
             );
         },
