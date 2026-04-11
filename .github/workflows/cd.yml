@@ -52,7 +52,7 @@ jobs:
 
             sleep 15
 
-            docker-compose -f docker-compose.prod.yml exec -T app php bin/doctrine.php migrations:migrate --no-interaction
+            docker-compose -f docker-compose.prod.yml exec -T app php vendor/bin/doctrine-migrations migrate --no-interaction
 
             docker image prune -af
 

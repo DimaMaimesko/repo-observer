@@ -16,7 +16,7 @@ return function (ContainerBuilder $containerBuilder) {
                 'logErrorDetails'     => false,
                 'logger' => [
                     'name' => 'slim-app',
-                    'path' => (getenv('docker') ?: ($_ENV['docker'] ?? false))
+                    'path' => (getenv('DOCKER') ?: (getenv('docker') ?: ($_ENV['DOCKER'] ?? $_ENV['docker'] ?? false)))
                         ? 'php://stdout'
                         : __DIR__ . '/../logs/app.log',
                     'level' => Logger::DEBUG,
