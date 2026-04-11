@@ -1,0 +1,62 @@
+version: '3.8'
+
+services:
+    app:
+        image: ${DOCKER_IMAGE:-repo-observer-app}
+        build:
+            context: .
+            dockerfile: Dockerfile.prod
+            target: production
+        container_name: repo-observer-app
+        restart: unless-stopped
+        ports:
+            - "80:80"
+        environment:
+            - DB_HOST=postgres
+            - DB_PORT=5432
+            - DB_NAME=${DB_NAME:-repo_observer}
+            - DB_USER=${DB_USER:-app}
+            - DB_PASSWORD=${DB_PASSWORD}
+            - MAILER_DSN=${MAILER_DSN}
+            - MAILER_FROM=${MAILER_FROM}
+            - GITHUB_TOKEN=${GITHUB_TOKEN}
+            - APP_BASE_URL=${APP_BASE_URL}
+            - DOCKER=true
+        depends_on:
+            postgres:
+                condition: service_healthy
+        volumes:
+            - ./logs:/var/www/html/logs
+        networks:
+            - app-network
+        healthcheck:
+            test: ["CMD", "curl", "-f", "http://localhost/"]
+            interval: 30s
+            timeout: 10s
+            retries: 3
+
+    postgres:
+        image: postgres:15-alpine
+        container_name: repo-observer-db
+        restart: unless-stopped
+        environment:
+            POSTGRES_DB: ${DB_NAME:-repo_observer}
+            POSTGRES_USER: ${DB_USER:-app}
+            POSTGRES_PASSWORD: ${DB_PASSWORD}
+        volumes:
+            - postgres_data:/var/lib/postgresql/data
+        networks:
+            - app-network
+        healthcheck:
+            test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-app}"]
+            interval: 10s
+            timeout: 5s
+            retries: 5
+
+networks:
+    app-network:
+        driver: bridge
+
+volumes:
+    postgres_data:
+        driver: local
