@@ -40,7 +40,7 @@ jobs:
           username: ${{ secrets.EC2_USERNAME }}
           key: ${{ secrets.EC2_SSH_KEY }}
           script: |
-            cd /home/ubuntu/repo-observer
+            cd /home/ec2-user/repo-observer
 
             git pull origin main
 
@@ -63,5 +63,5 @@ jobs:
           username: ${{ secrets.EC2_USERNAME }}
           key: ${{ secrets.EC2_SSH_KEY }}
           script: |
-            cd /home/ubuntu/repo-observer
+            cd /home/ec2-user/repo-observer
             docker-compose -f docker-compose.prod.yml ps
