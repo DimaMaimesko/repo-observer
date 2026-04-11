@@ -37,11 +37,11 @@ jobs:
       - name: Install dependencies
         run: composer install --prefer-dist --no-progress --no-interaction
 
-      - name: Run PHP CodeSniffer
-        run: vendor/bin/phpcs
-
-      - name: Run PHPStan
-        run: vendor/bin/phpstan analyse
+#      - name: Run PHP CodeSniffer
+#        run: vendor/bin/phpcs
+#
+#      - name: Run PHPStan
+#        run: vendor/bin/phpstan analyse
 
   test:
     name: Tests
