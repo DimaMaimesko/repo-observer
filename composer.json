@@ -31,6 +31,7 @@
         "guzzlehttp/guzzle": "^7.10",
         "monolog/monolog": "^2.8",
         "php-di/php-di": "^7",
+        "promphp/prometheus_client_php": "^2.15",
         "ramsey/uuid": "^4.9",
         "slim/psr7": "^1.5",
         "slim/slim": "^4.10",

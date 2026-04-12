@@ -3,7 +3,9 @@
 declare(strict_types=1);
 
 use App\Application\Console\CheckNewReleasesCommand;
+use App\Application\Controller\Api\MetricsController;
 use App\Application\Middleware\ApiKeyMiddleware;
+use App\Application\Middleware\MetricsMiddleware;
 use App\Application\Settings\Settings;
 use App\Application\Settings\SettingsInterface;
 use App\Domain\Subscription\Entity\EmailType;
@@ -21,6 +23,7 @@ use App\Domain\Subscription\UseCase\Unsubscribe\Handler as UnsubscribeHandler;
 use App\Infrastructure\GitHub\CachedGitHubRepositoryChecker;
 use App\Infrastructure\GitHub\HttpGitHubRepositoryChecker;
 use App\Infrastructure\Mailer\SymfonyReleaseNotificationSender;
+use App\Infrastructure\Metrics\PrometheusMetrics;
 use App\Infrastructure\Repository\DoctrineSubscriptionRepository;
 use App\ReadModel\Subscription\SubscriptionFetcher;
 use DI\ContainerBuilder;
@@ -199,6 +202,19 @@ return function (ContainerBuilder $containerBuilder) {
         ApiKeyMiddleware::class => function (ContainerInterface $c): ApiKeyMiddleware {
             $settings = $c->get(SettingsInterface::class);
             return new ApiKeyMiddleware($settings->get('apiKey'));
+        },
+        PrometheusMetrics::class => DI\autowire(PrometheusMetrics::class),
+
+        MetricsController::class => function (ContainerInterface $container) {
+            return new MetricsController(
+                $container->get(PrometheusMetrics::class)
+            );
+        },
+
+        MetricsMiddleware::class => function (ContainerInterface $container) {
+            return new MetricsMiddleware(
+                $container->get(PrometheusMetrics::class)
+            );
         },
     ]);
 };

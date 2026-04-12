@@ -39,11 +39,13 @@ docker-compose exec slim php vendor/bin/doctrine-migrations migrate --no-interac
 #### Application web interface: http://localhost:8081
 #### API: http://localhost:8081/swagger.html
 #### MailPit (Email viewer): http://localhost:8025
+#### Prometheus metrics: http://localhost:8081/metrics
 
 ###  Access the Application (AWS EC2)
 
 #### Application web interface: http://ec2-18-215-163-188.compute-1.amazonaws.com
 #### API: http://ec2-18-215-163-188.compute-1.amazonaws.com/swagger.html
+#### Prometheus metrics: http://ec2-18-215-163-188.compute-1.amazonaws.com/metrics
 
 ### Архітектура
 
@@ -130,5 +132,17 @@ docker-compose exec slim php vendor/bin/doctrine-migrations migrate --no-interac
 Додано middleware для перевірки API ключа в X-API-KEY header. Middleware застосовано для всіх **/api** роутів.
 Довелося додати ключ до HTML сторінки та змінити swagger.yaml
 В **swagger.yaml** додано **securityDefinitions** секція, 401 response до всіх ендпоінтів.
+
+### Prometheus metrics
+Використовуються наступні метрики:
+- **http_requests_total**:Total number of HTTP requests
+- **http_requests_in_progress**:Number of HTTP requests currently being processed
+- **http_request_duration_seconds**:HTTP request duration in seconds
+- **db_queries_total**:Total number of database queries
+- **emails_sent_total**:Total number of emails sent
+
+Метрики доступні за адресами:
+- http://localhost:8081/metrics
+- http://ec2-18-215-163-188.compute-1.amazonaws.com/metrics
 
 

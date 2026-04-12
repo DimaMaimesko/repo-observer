@@ -34,6 +34,9 @@ composer-update: ## Update composer dependencies
 logs: ## Show container logs
 	docker-compose logs -f slim
 
+flush redis:
+	docker-compose exec redis redis-cli FLUSHAL
+
 test:
 	./vendor/bin/phpunit
 
