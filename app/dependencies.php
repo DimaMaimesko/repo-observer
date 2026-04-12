@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Application\Console\CheckNewReleasesCommand;
+use App\Application\Middleware\ApiKeyMiddleware;
 use App\Application\Settings\Settings;
 use App\Application\Settings\SettingsInterface;
 use App\Domain\Subscription\Entity\EmailType;
@@ -194,6 +195,10 @@ return function (ContainerBuilder $containerBuilder) {
                 $c->get(Connection::class),
                 $c->get(EntityManager::class)
             );
+        },
+        ApiKeyMiddleware::class => function (ContainerInterface $c): ApiKeyMiddleware {
+            $settings = $c->get(SettingsInterface::class);
+            return new ApiKeyMiddleware($settings->get('apiKey'));
         },
     ]);
 };

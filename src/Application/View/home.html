@@ -283,6 +283,7 @@
 </div>
 
 <script>
+    const API_KEY = 'your-secret-api-key-change-in-production';
     // Tab switching
     document.querySelectorAll('.tab').forEach(tab => {
         tab.addEventListener('click', () => {
@@ -315,7 +316,10 @@
         try {
             const res = await fetch('/api/subscribe', {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-Api-Key': API_KEY
+                },
                 body: JSON.stringify({ email, repo })
             });
             const data = await res.json();
@@ -352,7 +356,11 @@
         lookupBtn.innerHTML = '<span class="spinner"></span> Loading...';
 
         try {
-            const res = await fetch(`/api/subscriptions?email=${encodeURIComponent(email)}`);
+            const res = await fetch(`/api/subscriptions?email=${encodeURIComponent(email)}`, {
+                headers: {
+                    'X-Api-Key': API_KEY
+                }
+            });
             const data = await res.json();
 
             if (res.ok) {

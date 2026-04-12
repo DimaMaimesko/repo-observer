@@ -10,6 +10,14 @@ tags:
 schemes:
   - "http"
   - "https"
+securityDefinitions:
+  ApiKeyAuth:
+    type: "apiKey"
+    in: "header"
+    name: "X-Api-Key"
+    description: "API key required for all endpoints"
+security:
+  - ApiKeyAuth: []
 paths:
   /subscribe:
     post:
@@ -22,6 +30,8 @@ paths:
         - "application/json"
       produces:
         - "application/json"
+      security:
+        - ApiKeyAuth: []
       parameters:
         - in: "body"
           name: "body"
@@ -34,6 +44,8 @@ paths:
           description: "Subscription successful. Confirmation email sent."
         "400":
           description: "Invalid input (e.g., invalid repo format)"
+        "401":
+          description: "Unauthorized - Invalid or missing API key"
         "404":
           description: "Repository not found on GitHub"
         "409":
@@ -45,6 +57,8 @@ paths:
       summary: "Confirm email subscription"
       description: "Confirms a subscription using the token sent in the confirmation email."
       operationId: "confirmSubscription"
+      security:
+        - ApiKeyAuth: []
       parameters:
         - name: "token"
           in: "path"
@@ -58,6 +72,8 @@ paths:
           description: "Subscription confirmed successfully"
         "400":
           description: "Invalid token"
+        "401":
+          description: "Unauthorized - Invalid or missing API key"
         "404":
           description: "Token not found"
   /unsubscribe/{token}:
@@ -67,6 +83,8 @@ paths:
       summary: "Unsubscribe from release notifications"
       description: "Unsubscribes an email from release notifications using the token sent in emails."
       operationId: "unsubscribe"
+      security:
+        - ApiKeyAuth: []
       parameters:
         - name: "token"
           in: "path"
@@ -80,6 +98,8 @@ paths:
           description: "Unsubscribed successfully"
         "400":
           description: "Invalid token"
+        "401":
+          description: "Unauthorized - Invalid or missing API key"
         "404":
           description: "Token not found"
   /subscriptions:
@@ -89,6 +109,8 @@ paths:
       summary: "Get subscriptions for an email"
       description: "Returns all active subscriptions for the given email address."
       operationId: "getSubscriptions"
+      security:
+        - ApiKeyAuth: []
       parameters:
         - name: "email"
           in: "query"
@@ -106,6 +128,8 @@ paths:
               $ref: "#/definitions/Subscription"
         "400":
           description: "Invalid email"
+        "401":
+          description: "Unauthorized - Invalid or missing API key"
 definitions:
   SubscribeRequest:
     type: "object"

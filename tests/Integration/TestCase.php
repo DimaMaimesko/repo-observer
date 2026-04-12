@@ -114,6 +114,10 @@ class TestCase extends PHPUnit_TestCase
         array $cookies = [],
         array $serverParams = []
     ): Request {
+        if (str_starts_with($path, '/api') && !isset($headers['X-Api-Key'])) {
+            $headers['X-Api-Key'] = $_ENV['API_KEY'] ?? 'your-secret-api-key-change-in-production';
+        }
+
         $queryString = '';
         if (str_contains($path, '?')) {
             [$path, $queryString] = explode('?', $path, 2);

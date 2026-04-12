@@ -54,7 +54,7 @@ docker-compose exec slim php vendor/bin/doctrine-migrations migrate --no-interac
 - Використовується **Repository Pattern** - інтерфейс репозиторію на стороні домену, конкретна реалізація інтерфейсу - на стороні інфраструктури (`Infrastructure/DoctrineSubscriptionRepository.php`).
 - **Доменні сервіси** (`src/Domain/Subscription/Service`) представляють собою чітковизначені інтерфейси, які реалізуються на стороні інфраструктури або конкретні сервіси які не належать до entity, але використовуються в межах бізнес логіки (в use cases).
 - **Use cases** (`src/Domain/Subscription/UseCase`) представляють собою сценарії використання нашої бізнес логіки, кожен сценарій являє собою команду (**Command**) та обробник (**Handler**), вони аркеструють роботу доменних об'єктів не містячи бізнес логіки самі по собі.
-- В контексті **CQRS** паттерну use cases представляють собою команди (**Command**) які використовують доменні сутності та змінють стан системи, a `src/Domain/ReadModel/Subscription/SubscriptionFetcher` представляє собою модель запросів (**Query**), які для відображення інформації використовують швидкі запроси в базу данних (PDO).
+- В контексті **CQRS** паттерну use cases представляють собою команди (**Command**) які використовують доменні сутності та змінють стан системи, a `src/Domain/ReadModel/Subscription/SubscriptionFetcher` представляє собою модель запросів (**Query**), які для відображення інформації використовують швидкі оптимізовані запроси в базу данних (PDO).
 - `src/Infrastructure` - імплементація інтерфейсів доменних об'єктів, інтеграція з зовнішніми сервісами (Mailer, GitHub) та репозіторієм.
 
 ### Тести
@@ -112,17 +112,23 @@ docker-compose exec slim php vendor/bin/doctrine-migrations migrate --no-interac
 #### Local Development (`docker-compose.yml`)
 - **5 services**: slim, postgres, redis, mailer, cron
 - Uses PHP built-in server (`php -S`)
-- **PostgreSQL 16**
 - Includes **Mailpit** (email testing tool)
 - Separate **cron service** for scheduled tasks
 
 #### Production (`docker-compose.prod.yml`)
 - **3 services**: app, postgres, redis
 - Uses **Nginx + PHP-FPM** (via `Dockerfile.prod`)
-- **PostgreSQL 15**
 - **Sendgrid SMTP** instead of mail testing tool
 - Cron handled inside app container (via **Supervisor**)
+- Multi-stage builds 
 
 ### Redis-кешування
 Для реалізації Redis-кешування було використано Decorator pattern. **CachedGitHubRepositoryChecker** декорує **GitHubRepositoryChecker**,
 обидва реалізують інтерфейс **GitHubRepositoryChecker**, декоратор додає кешуючу поведінку "навколо" оригінальної поведінки не змінюючи її кода.
+
+### API key автентифікація
+Додано middleware для перевірки API ключа в X-API-KEY header. Middleware застосовано для всіх **/api** роутів.
+Довелося додати ключ до HTML сторінки та змінити swagger.yaml
+В **swagger.yaml** додано **securityDefinitions** секція, 401 response до всіх ендпоінтів.
+
+

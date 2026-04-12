@@ -8,9 +8,11 @@ use App\Application\Controller\Api\SubscriptionController;
 use App\Application\Controller\Api\UnsubscribeController;
 use App\Application\Controller\HomeController;
 use App\Application\Controller\TestController;
+use App\Application\Middleware\ApiKeyMiddleware;
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
 use Slim\App;
+use Slim\Routing\RouteCollectorProxy;
 
 return function (App $app) {
     $app->options('/{routes:.*}', function (Request $request, Response $response) {
@@ -23,10 +25,12 @@ return function (App $app) {
     $app->get('/', HomeController::class);
 
 
-    $app->post('/api/subscribe', SubscribeController::class);
-    $app->get('/api/confirm/{token}', ConfirmController::class);
-    $app->get('/api/unsubscribe/{token}', UnsubscribeController::class);
-    $app->get('/api/subscriptions', SubscriptionController::class);
+    $app->group('/api', function (RouteCollectorProxy $group) {
+        $group->post('/subscribe', SubscribeController::class);
+        $group->get('/confirm/{token}', ConfirmController::class);
+        $group->get('/unsubscribe/{token}', UnsubscribeController::class);
+        $group->get('/subscriptions', SubscriptionController::class);
+    })->add(ApiKeyMiddleware::class);
 
 
 };
