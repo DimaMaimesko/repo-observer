@@ -29,7 +29,7 @@
         "doctrine/migrations": "^3.9",
         "doctrine/orm": "^3.6",
         "guzzlehttp/guzzle": "^7.10",
-        "monolog/monolog": "^2.8",
+        "monolog/monolog": "^3.10",
         "php-di/php-di": "^7",
         "promphp/prometheus_client_php": "^2.15",
         "ramsey/uuid": "^4.9",
