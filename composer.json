@@ -38,7 +38,7 @@
         "symfony/cache": "^8.0",
         "symfony/mailer": "^8.0",
         "symfony/validator": "^8.0",
-        "symfony/var-exporter": "^7.0",
+        "symfony/var-exporter": "^8.0",
         "webmozart/assert": "^2.2"
     },
     "require-dev": {
