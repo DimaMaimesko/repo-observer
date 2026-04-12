@@ -1,0 +1,374 @@
+{
+  "openrpc": "1.3.2",
+  "info": {
+    "title": "Subscription Service JSON-RPC API",
+    "description": "API for managing GitHub repository release subscriptions",
+    "version": "1.0.0",
+    "contact": {
+      "name": "API Support",
+      "email": "support@example.com"
+    },
+    "license": {
+      "name": "MIT"
+    }
+  },
+  "servers": [
+    {
+      "name": "Local Development",
+      "url": "http://localhost:8081/rpc"
+    },
+    {
+      "name": "Production",
+      "url": "http://ec2-18-215-163-188.compute-1.amazonaws.com/rpc"
+    }
+  ],
+  "methods": [
+    {
+      "name": "subscription.subscribe",
+      "summary": "Subscribe to a GitHub repository",
+      "description": "Creates a new subscription for release notifications. A confirmation email will be sent.",
+      "tags": [
+        {"name": "subscription"}
+      ],
+      "params": [
+        {
+          "name": "email",
+          "description": "Email address for notifications",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "email",
+            "example": "user@example.com"
+          }
+        },
+        {
+          "name": "repo",
+          "description": "GitHub repository in format owner/repo",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9_.-]+/[a-zA-Z0-9_.-]+$",
+            "example": "laravel/framework"
+          }
+        }
+      ],
+      "result": {
+        "name": "SubscribeResult",
+        "description": "Subscription creation result",
+        "schema": {
+          "$ref": "#/components/schemas/SuccessResult"
+        }
+      },
+      "errors": [
+        {"$ref": "#/components/errors/ValidationError"},
+        {"$ref": "#/components/errors/NotFoundError"},
+        {"$ref": "#/components/errors/AlreadyExistsError"},
+        {"$ref": "#/components/errors/RateLimitedError"}
+      ],
+      "examples": [
+        {
+          "name": "Subscribe to Laravel",
+          "params": [
+            {"name": "email", "value": "developer@example.com"},
+            {"name": "repo", "value": "laravel/framework"}
+          ],
+          "result": {
+            "name": "Success",
+            "value": {
+              "success": true,
+              "message": "Subscription successful. Confirmation email sent."
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "subscription.confirm",
+      "summary": "Confirm a subscription",
+      "description": "Confirms a subscription using the token received via email",
+      "tags": [
+        {"name": "subscription"}
+      ],
+      "params": [
+        {
+          "name": "token",
+          "description": "Confirmation token from email",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 32,
+            "example": "abc123def456..."
+          }
+        }
+      ],
+      "result": {
+        "name": "ConfirmResult",
+        "schema": {
+          "$ref": "#/components/schemas/SuccessResult"
+        }
+      },
+      "errors": [
+        {"$ref": "#/components/errors/ValidationError"},
+        {"$ref": "#/components/errors/NotFoundError"}
+      ],
+      "examples": [
+        {
+          "name": "Confirm subscription",
+          "params": [
+            {"name": "token", "value": "a1b2c3d4e5f6..."}
+          ],
+          "result": {
+            "name": "Success",
+            "value": {
+              "success": true,
+              "message": "Subscription confirmed successfully."
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "subscription.unsubscribe",
+      "summary": "Unsubscribe from notifications",
+      "description": "Removes a subscription using the unsubscribe token",
+      "tags": [
+        {"name": "subscription"}
+      ],
+      "params": [
+        {
+          "name": "token",
+          "description": "Unsubscribe token from email",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 32
+          }
+        }
+      ],
+      "result": {
+        "name": "UnsubscribeResult",
+        "schema": {
+          "$ref": "#/components/schemas/SuccessResult"
+        }
+      },
+      "errors": [
+        {"$ref": "#/components/errors/ValidationError"},
+        {"$ref": "#/components/errors/NotFoundError"}
+      ]
+    },
+    {
+      "name": "subscription.list",
+      "summary": "List subscriptions",
+      "description": "Returns all active subscriptions for a given email address",
+      "tags": [
+        {"name": "subscription"}
+      ],
+      "params": [
+        {
+          "name": "email",
+          "description": "Email address to look up",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "email"
+          }
+        }
+      ],
+      "result": {
+        "name": "SubscriptionList",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "subscriptions": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/Subscription"
+              }
+            },
+            "total": {
+              "type": "integer",
+              "description": "Total number of subscriptions"
+            }
+          }
+        }
+      },
+      "errors": [
+        {"$ref": "#/components/errors/ValidationError"}
+      ],
+      "examples": [
+        {
+          "name": "List user subscriptions",
+          "params": [
+            {"name": "email", "value": "user@example.com"}
+          ],
+          "result": {
+            "name": "Subscriptions found",
+            "value": {
+              "subscriptions": [
+                {
+                  "email": "user@example.com",
+                  "repo": "laravel/framework",
+                  "confirmed": true,
+                  "lastSeenTag": "v11.0.0",
+                  "createdAt": "2024-01-15 10:30:00"
+                }
+              ],
+              "total": 1
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "system.listMethods",
+      "summary": "List available methods",
+      "description": "Returns a list of all available RPC methods",
+      "tags": [
+        {"name": "system"}
+      ],
+      "params": [],
+      "result": {
+        "name": "MethodList",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "methods": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      },
+      "examples": [
+        {
+          "name": "Get all methods",
+          "params": [],
+          "result": {
+            "name": "Available methods",
+            "value": {
+              "methods": [
+                "subscription.subscribe",
+                "subscription.confirm",
+                "subscription.unsubscribe",
+                "subscription.list",
+                "system.listMethods"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "components": {
+    "schemas": {
+      "SuccessResult": {
+        "type": "object",
+        "required": ["success", "message"],
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "description": "Whether the operation succeeded"
+          },
+          "message": {
+            "type": "string",
+            "description": "Human-readable message"
+          }
+        }
+      },
+      "Subscription": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "repo": {
+            "type": "string",
+            "description": "GitHub repository (owner/repo)"
+          },
+          "confirmed": {
+            "type": "boolean"
+          },
+          "lastSeenTag": {
+            "type": "string",
+            "nullable": true,
+            "description": "Last release tag that was seen"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      }
+    },
+    "errors": {
+      "ValidationError": {
+        "code": -32001,
+        "message": "Validation failed",
+        "data": {
+          "type": "object",
+          "properties": {
+            "errors": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "array",
+                "items": {"type": "string"}
+              }
+            }
+          }
+        }
+      },
+      "NotFoundError": {
+        "code": -32002,
+        "message": "Resource not found"
+      },
+      "AlreadyExistsError": {
+        "code": -32003,
+        "message": "Resource already exists"
+      },
+      "RateLimitedError": {
+        "code": -32005,
+        "message": "Rate limited",
+        "data": {
+          "type": "object",
+          "properties": {
+            "retry_after": {
+              "type": "integer",
+              "description": "Seconds to wait before retrying"
+            }
+          }
+        }
+      }
+    },
+    "contentDescriptors": {
+      "Email": {
+        "name": "email",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "email"
+        }
+      },
+      "Token": {
+        "name": "token",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "minLength": 32
+        }
+      }
+    }
+  },
+  "x-transport": {
+    "type": "http",
+    "options": {
+      "method": "POST",
+      "headers": {
+        "Content-Type": "application/json",
+        "X-Api-Key": "{apiKey}"
+      }
+    }
+  }
+}

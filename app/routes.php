@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Application\Controller\Api\ConfirmController;
+use App\Application\Controller\Api\JsonRpcController;
 use App\Application\Controller\Api\MetricsController;
 use App\Application\Controller\Api\SubscribeController;
 use App\Application\Controller\Api\SubscriptionController;
@@ -32,6 +33,10 @@ return function (App $app) {
         $group->get('/unsubscribe/{token}', UnsubscribeController::class);
         $group->get('/subscriptions', SubscriptionController::class);
     })->add(ApiKeyMiddleware::class);
+
+
+    // JSON-RPC endpoint
+    $app->post('/rpc', JsonRpcController::class)->add(ApiKeyMiddleware::class);
 
     // Prometheus Metrics Endpoint
     $app->get('/metrics', MetricsController::class);

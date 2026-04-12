@@ -24,6 +24,7 @@
     "require": {
         "php": "^8.4",
         "ext-json": "*",
+        "datto/json-rpc-http": "^5.0",
         "doctrine/annotations": "^2.0",
         "doctrine/dbal": "^4.4",
         "doctrine/migrations": "^3.9",

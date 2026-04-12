@@ -45,6 +45,13 @@ use Symfony\Component\Mailer\MailerInterface;
 use Symfony\Component\Mailer\Transport;
 use Symfony\Component\Validator\Validation;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
+use App\Application\JsonRpc\JsonRpcServer;
+use App\Application\JsonRpc\Method\ConfirmMethod;
+use App\Application\JsonRpc\Method\GetSubscriptionsMethod;
+use App\Application\JsonRpc\Method\ListMethodsMethod;
+use App\Application\JsonRpc\Method\SubscribeMethod;
+use App\Application\JsonRpc\Method\UnsubscribeMethod;
+use App\Application\JsonRpc\MethodRegistry;
 
 return function (ContainerBuilder $containerBuilder) {
     $containerBuilder->addDefinitions([
@@ -215,6 +222,37 @@ return function (ContainerBuilder $containerBuilder) {
             return new MetricsMiddleware(
                 $container->get(PrometheusMetrics::class)
             );
+        },
+        // JSON-RPC Method Registry
+        MethodRegistry::class => function (ContainerInterface $c): MethodRegistry {
+            $registry = new MethodRegistry($c);
+
+            // Register all RPC methods
+            $registry
+                ->register('subscription.subscribe', SubscribeMethod::class)
+                ->register('subscription.confirm', ConfirmMethod::class)
+                ->register('subscription.unsubscribe', UnsubscribeMethod::class)
+                ->register('subscription.list', GetSubscriptionsMethod::class)
+                ->register('system.listMethods', ListMethodsMethod::class);
+
+            return $registry;
+        },
+
+        // JSON-RPC Server
+        JsonRpcServer::class => function (ContainerInterface $c): JsonRpcServer {
+            return new JsonRpcServer(
+                $c->get(MethodRegistry::class),
+                $c->get(LoggerInterface::class)
+            );
+        },
+
+        // JSON-RPC Method Handlers
+        SubscribeMethod::class => \DI\autowire(SubscribeMethod::class),
+        ConfirmMethod::class => \DI\autowire(ConfirmMethod::class),
+        UnsubscribeMethod::class => \DI\autowire(UnsubscribeMethod::class),
+        GetSubscriptionsMethod::class => \DI\autowire(GetSubscriptionsMethod::class),
+        ListMethodsMethod::class => function (ContainerInterface $c): ListMethodsMethod {
+            return new ListMethodsMethod($c->get(MethodRegistry::class));
         },
     ]);
 };

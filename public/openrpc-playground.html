@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JSON-RPC API - OpenRPC Playground</title>
+    <style>
+        :root {
+            --primary: #6366f1;
+            --primary-dark: #4f46e5;
+            --success: #10b981;
+            --error: #ef4444;
+            --bg: #0f172a;
+            --bg-light: #1e293b;
+            --card: #334155;
+            --text: #f1f5f9;
+            --text-muted: #94a3b8;
+            --border: #475569;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Inter', -apple-system, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+        }
+
+        .layout {
+            display: grid;
+            grid-template-columns: 300px 1fr 1fr;
+            height: 100vh;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            background: var(--bg-light);
+            border-right: 1px solid var(--border);
+            overflow-y: auto;
+            padding: 1rem;
+        }
+
+        .sidebar h1 {
+            font-size: 1.25rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .sidebar p {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            margin-bottom: 1.5rem;
+        }
+
+        .method-list {
+            list-style: none;
+        }
+
+        .method-item {
+            padding: 0.75rem 1rem;
+            border-radius: 8px;
+            cursor: pointer;
+            margin-bottom: 0.25rem;
+            transition: background 0.2s;
+        }
+
+        .method-item:hover {
+            background: var(--card);
+        }
+
+        .method-item.active {
+            background: var(--primary);
+        }
+
+        .method-item .name {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.9rem;
+        }
+
+        .method-item .summary {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            margin-top: 0.25rem;
+        }
+
+        .method-item.active .summary {
+            color: rgba(255,255,255,0.8);
+        }
+
+        .tag {
+            display: inline-block;
+            padding: 0.125rem 0.5rem;
+            background: var(--card);
+            border-radius: 4px;
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            margin-bottom: 0.5rem;
+            color: var(--primary);
+        }
+
+        /* Editor Panel */
+        .editor-panel {
+            display: flex;
+            flex-direction: column;
+            border-right: 1px solid var(--border);
+        }
+
+        .panel-header {
+            padding: 1rem;
+            background: var(--bg-light);
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .panel-header h2 {
+            font-size: 0.9rem;
+            font-weight: 600;
+        }
+
+        .auth-input {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .auth-input label {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+        }
+
+        .auth-input input {
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            padding: 0.5rem;
+            color: var(--text);
+            font-size: 0.85rem;
+            width: 200px;
+        }
+
+        .editor-body {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .editor-section {
+            padding: 1rem;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .editor-section h3 {
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            margin-bottom: 0.75rem;
+        }
+
+        .param-row {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 0.5rem;
+            align-items: center;
+        }
+
+        .param-row label {
+            width: 80px;
+            font-size: 0.85rem;
+            font-family: monospace;
+            color: var(--primary);
+        }
+
+        .param-row .required {
+            color: var(--error);
+            font-size: 0.7rem;
+        }
+
+        .param-row input {
+            flex: 1;
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            padding: 0.5rem;
+            color: var(--text);
+            font-size: 0.9rem;
+        }
+
+        .request-preview {
+            flex: 1;
+            padding: 1rem;
+            background: var(--bg);
+            overflow: auto;
+        }
+
+        .request-preview pre {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.85rem;
+            line-height: 1.6;
+            color: #a5f3fc;
+        }
+
+        .btn-execute {
+            margin: 1rem;
+            padding: 0.75rem 1.5rem;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .btn-execute:hover {
+            background: var(--primary-dark);
+        }
+
+        .btn-execute:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        /* Response Panel */
+        .response-panel {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .response-header {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .status {
+            padding: 0.25rem 0.75rem;
+            border-radius: 4px;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+
+        .status.success {
+            background: rgba(16, 185, 129, 0.2);
+            color: var(--success);
+        }
+
+        .status.error {
+            background: rgba(239, 68, 68, 0.2);
+            color: var(--error);
+        }
+
+        .response-time {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+        }
+
+        .response-body {
+            flex: 1;
+            padding: 1rem;
+            background: var(--bg);
+            overflow: auto;
+        }
+
+        .response-body pre {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.85rem;
+            line-height: 1.6;
+        }
+
+        .json-key { color: #7dd3fc; }
+        .json-string { color: #86efac; }
+        .json-number { color: #fcd34d; }
+        .json-boolean { color: #c4b5fd; }
+        .json-null { color: #94a3b8; }
+
+        .empty-state {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            color: var(--text-muted);
+            font-size: 0.9rem;
+        }
+
+        /* Description */
+        .method-description {
+            padding: 1rem;
+            background: var(--bg-light);
+            border-bottom: 1px solid var(--border);
+            font-size: 0.9rem;
+            color: var(--text-muted);
+        }
+
+        @media (max-width: 1200px) {
+            .layout {
+                grid-template-columns: 250px 1fr;
+            }
+            .response-panel {
+                display: none;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="layout">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+        <h1>🚀 JSON-RPC API</h1>
+        <p>Repo Observer Service</p>
+
+        <div class="tag">subscription</div>
+        <ul class="method-list" id="methodList"></ul>
+    </aside>
+
+    <!-- Editor Panel -->
+    <main class="editor-panel">
+        <div class="panel-header">
+            <h2 id="currentMethod">Select a method</h2>
+            <div class="auth-input">
+                <label>API Key:</label>
+                <input type="password" id="apiKey" placeholder="X-Api-Key">
+            </div>
+        </div>
+
+        <div class="method-description" id="methodDescription">
+            Select a method from the sidebar to get started.
+        </div>
+
+        <div class="editor-body">
+            <div class="editor-section">
+                <h3>Parameters</h3>
+                <div id="paramsForm"></div>
+            </div>
+
+            <div class="request-preview">
+                <h3 style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 0.5rem;">REQUEST</h3>
+                <pre id="requestPreview">{}</pre>
+            </div>
+
+            <button class="btn-execute" id="executeBtn" disabled>Execute Request</button>
+        </div>
+    </main>
+
+    <!-- Response Panel -->
+    <aside class="response-panel">
+        <div class="panel-header">
+            <div class="response-header">
+                <h2>Response</h2>
+                <span class="status" id="responseStatus" style="display: none;"></span>
+                <span class="response-time" id="responseTime"></span>
+            </div>
+        </div>
+        <div class="response-body">
+            <pre id="responseBody"><div class="empty-state">Response will appear here</div></pre>
+        </div>
+    </aside>
+</div>
+
+<script>
+    let openrpcSpec = null;
+    let currentMethod = null;
+
+    // Load OpenRPC spec
+    async function loadSpec() {
+        const response = await fetch('/openrpc-spec.json');
+        openrpcSpec = await response.json();
+        renderMethodList();
+    }
+
+    function renderMethodList() {
+        const list = document.getElementById('methodList');
+        let currentTag = '';
+
+        openrpcSpec.methods.forEach(method => {
+            const tag = method.tags?.[0]?.name || 'other';
+
+            if (tag !== currentTag) {
+                currentTag = tag;
+                const tagEl = document.createElement('div');
+                tagEl.className = 'tag';
+                tagEl.style.marginTop = '1rem';
+                tagEl.textContent = tag;
+                list.appendChild(tagEl);
+            }
+
+            const li = document.createElement('li');
+            li.className = 'method-item';
+            li.innerHTML = `
+                    <div class="name">${method.name}</div>
+                    <div class="summary">${method.summary}</div>
+                `;
+            li.onclick = () => selectMethod(method);
+            list.appendChild(li);
+        });
+    }
+
+    function selectMethod(method) {
+        currentMethod = method;
+
+        // Update active state
+        document.querySelectorAll('.method-item').forEach(el => el.classList.remove('active'));
+        event.currentTarget.classList.add('active');
+
+        // Update header
+        document.getElementById('currentMethod').textContent = method.name;
+        document.getElementById('methodDescription').textContent = method.description || method.summary;
+
+        // Render params form
+        renderParamsForm(method);
+
+        // Enable execute button
+        document.getElementById('executeBtn').disabled = false;
+
+        // Update preview
+        updateRequestPreview();
+    }
+
+    function renderParamsForm(method) {
+        const form = document.getElementById('paramsForm');
+        form.innerHTML = '';
+
+        if (!method.params || method.params.length === 0) {
+            form.innerHTML = '<p style="color: var(--text-muted); font-size: 0.9rem;">No parameters required</p>';
+            return;
+        }
+
+        method.params.forEach(param => {
+            const row = document.createElement('div');
+            row.className = 'param-row';
+            row.innerHTML = `
+                    <label>
+                        ${param.name}
+                        ${param.required ? '<span class="required">*</span>' : ''}
+                    </label>
+                    <input
+                        type="text"
+                        id="param-${param.name}"
+                        placeholder="${param.schema?.example || param.description || ''}"
+                        oninput="updateRequestPreview()"
+                    >
+                `;
+            form.appendChild(row);
+        });
+    }
+
+    function updateRequestPreview() {
+        if (!currentMethod) return;
+
+        const params = {};
+        currentMethod.params?.forEach(param => {
+            const input = document.getElementById(`param-${param.name}`);
+            if (input && input.value) {
+                params[param.name] = input.value;
+            }
+        });
+
+        const request = {
+            jsonrpc: "2.0",
+            method: currentMethod.name,
+            params: params,
+            id: 1
+        };
+
+        document.getElementById('requestPreview').textContent = JSON.stringify(request, null, 2);
+    }
+
+    async function executeRequest() {
+        const apiKey = document.getElementById('apiKey').value;
+        if (!apiKey) {
+            alert('Please enter your API key');
+            return;
+        }
+
+        const params = {};
+        currentMethod.params?.forEach(param => {
+            const input = document.getElementById(`param-${param.name}`);
+            if (input && input.value) {
+                params[param.name] = input.value;
+            }
+        });
+
+        const request = {
+            jsonrpc: "2.0",
+            method: currentMethod.name,
+            params: params,
+            id: 1
+        };
+
+        const btn = document.getElementById('executeBtn');
+        btn.disabled = true;
+        btn.textContent = 'Loading...';
+
+        const startTime = performance.now();
+
+        try {
+            const response = await fetch('/rpc', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-Api-Key': apiKey
+                },
+                body: JSON.stringify(request)
+            });
+
+            const duration = Math.round(performance.now() - startTime);
+            const data = await response.json();
+
+            displayResponse(data, response.status, duration);
+        } catch (error) {
+            displayResponse({ error: error.message }, 0, 0);
+        }
+
+        btn.disabled = false;
+        btn.textContent = 'Execute Request';
+    }
+
+    function displayResponse(data, status, duration) {
+        const statusEl = document.getElementById('responseStatus');
+        const timeEl = document.getElementById('responseTime');
+        const bodyEl = document.getElementById('responseBody');
+
+        const isSuccess = !data.error || (data.error && typeof data.error === 'object');
+        const hasRpcError = data.error && typeof data.error === 'object';
+
+        statusEl.style.display = 'inline-block';
+        statusEl.className = `status ${hasRpcError || status !== 200 ? 'error' : 'success'}`;
+        statusEl.textContent = hasRpcError ? `Error ${data.error.code}` : 'Success';
+
+        timeEl.textContent = `${duration}ms`;
+
+        bodyEl.innerHTML = syntaxHighlight(JSON.stringify(data, null, 2));
+    }
+
+    function syntaxHighlight(json) {
+        return json.replace(/("(\\u[a-zA-Z0-9]{4}|\\[^u]|[^\\"])*"(\s*:)?|\b(true|false|null)\b|-?\d+(?:\.\d*)?(?:[eE][+\-]?\d+)?)/g, (match) => {
+            let cls = 'json-number';
+            if (/^"/.test(match)) {
+                if (/:$/.test(match)) {
+                    cls = 'json-key';
+                } else {
+                    cls = 'json-string';
+                }
+            } else if (/true|false/.test(match)) {
+                cls = 'json-boolean';
+            } else if (/null/.test(match)) {
+                cls = 'json-null';
+            }
+            return `<span class="${cls}">${match}</span>`;
+        });
+    }
+
+    // Initialize
+    document.getElementById('executeBtn').onclick = executeRequest;
+    document.getElementById('apiKey').value = localStorage.getItem('rpc-api-key') || '';
+    document.getElementById('apiKey').onchange = (e) => localStorage.setItem('rpc-api-key', e.target.value);
+
+    loadSpec();
+</script>
+</body>
+</html>
