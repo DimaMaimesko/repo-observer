@@ -115,7 +115,7 @@ class TestCase extends PHPUnit_TestCase
         array $serverParams = []
     ): Request {
         if (str_starts_with($path, '/api') && !isset($headers['X-Api-Key'])) {
-            $headers['X-Api-Key'] = $_ENV['API_KEY'] ?? 'your-secret-api-key-change-in-production';
+            $headers['X-Api-Key'] = $_ENV['API_KEY'] ?? 'secret-api-key';
         }
 
         $queryString = '';

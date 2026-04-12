@@ -13,7 +13,7 @@ class JsonRpcControllerTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->apiKey = $_ENV['API_KEY'] ?? 'your-secret-api-key-change-in-production';
+        $this->apiKey = $_ENV['API_KEY'] ?? 'secret-api-key';
     }
 
     public function testListMethodsReturnsAllRegisteredMethods(): void

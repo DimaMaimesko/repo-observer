@@ -30,7 +30,7 @@ return function (ContainerBuilder $containerBuilder) {
                     'password' => getenv('DB_PASSWORD') ?: ($_ENV['DB_PASSWORD'] ?? 'secret'),
                     'charset'  => 'utf8',
                 ],
-                'apiKey' => getenv('API_KEY') ?: ($_ENV['API_KEY'] ?? 'your-secret-api-key-change-in-production'),
+                'apiKey' => getenv('API_KEY') ?: ($_ENV['API_KEY'] ?? 'secret-api-key'),
             ]);
         }
     ]);

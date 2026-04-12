@@ -24,7 +24,7 @@
         </include>
     </coverage>
     <php>
-        <env name="API_KEY" value="your-secret-api-key-change-in-production"/>
+        <env name="API_KEY" value="secret-api-key"/>
         <env name="APP_ENV" value="testing"/>
     </php>
 </phpunit>

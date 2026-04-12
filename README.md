@@ -35,6 +35,7 @@ docker-compose exec slim composer install
 docker-compose exec slim php vendor/bin/doctrine-migrations migrate --no-interaction
 ```
 ###  Access the Application (Local)
+API Key: `secret-api-key`
 
 #### Application web interface: http://localhost:8081
 #### API: http://localhost:8081/swagger.html
@@ -45,6 +46,7 @@ docker-compose exec slim php vendor/bin/doctrine-migrations migrate --no-interac
 #### JSON-RPC 2.0 API spec: http://localhost:8081/openrpc-spec.json
 
 ###  Access the Application (Production)
+API Key: `secret-api-key`
 
 #### Application web interface: http://ec2-18-215-163-188.compute-1.amazonaws.com
 #### API: http://ec2-18-215-163-188.compute-1.amazonaws.com/swagger.html
